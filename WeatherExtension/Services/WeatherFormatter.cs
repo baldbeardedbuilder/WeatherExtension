@@ -108,7 +108,9 @@ internal static class WeatherFormatter
 	}
 
 	public static string PrecipitationProbability(int? probability)
-		=> string.Format(CultureInfo.CurrentCulture, "{0}%", probability ?? 0);
+		=> probability.HasValue
+			? string.Format(CultureInfo.CurrentCulture, "{0}%", probability.Value)
+			: "--";
 
 	public static string ConditionWithTemperature(int weatherCode, double temperature, string temperatureUnit)
 		=> string.Format(

@@ -136,4 +136,36 @@ Die ZIP-Datei wird auf Ihrem Desktop gespeichert.</value></data>
   <data name="pin_to_dock_command_name" xml:space="preserve"><value>An Dock anheften</value></data>
   <data name="unpin_from_dock_command_name" xml:space="preserve"><value>Vom Dock lösen</value></data>
   <data name="dock_pinned_tag" xml:space="preserve"><value>Angeheftet</value></data>
+  <data name="flyout_view_title" xml:space="preserve"><value>Dock-Flyout-Ansicht</value></data>
+  <data name="flyout_view_description" xml:space="preserve"><value>Wähle, was beim Öffnen eines angehefteten Wetterbands angezeigt wird</value></data>
+  <data name="flyout_view_overview" xml:space="preserve"><value>Übersicht</value></data>
+  <data name="flyout_view_overview_description" xml:space="preserve"><value>Aktuelle Bedingungen mit den nächsten Stunden und Tagen</value></data>
+  <data name="flyout_view_glance" xml:space="preserve"><value>Kurzansicht</value></data>
+  <data name="flyout_view_glance_description" xml:space="preserve"><value>Nur die aktuellen Bedingungen</value></data>
+  <data name="flyout_view_next_hours" xml:space="preserve"><value>Nächste Stunden</value></data>
+  <data name="flyout_view_next_hours_description" xml:space="preserve"><value>Sechs Stunden mit Temperaturen und Regenwahrscheinlichkeit</value></data>
+  <data name="flyout_view_daily" xml:space="preserve"><value>Tagesausblick</value></data>
+  <data name="flyout_view_daily_description" xml:space="preserve"><value>Fünf Tage mit Temperaturbereichen und Regenwahrscheinlichkeit</value></data>
+  <data name="flyout_view_daylight" xml:space="preserve"><value>Tageslicht</value></data>
+  <data name="flyout_view_daylight_description" xml:space="preserve"><value>Sonnenaufgang, Sonnenuntergang und verbleibendes Tageslicht</value></data>
+  <data name="flyout_view_explorer" xml:space="preserve"><value>Vorhersage-Explorer</value></data>
+  <data name="flyout_view_explorer_description" xml:space="preserve"><value>Wähle einen Tag, um Details zu sehen. Funktioniert am besten mit aktuellen PowerToys.</value></data>
+  <data name="command_choose_flyout_view" xml:space="preserve"><value>Flyout-Ansicht wählen</value></data>
+  <data name="flyout_view_current_tag" xml:space="preserve"><value>Ausgewählt</value></data>
+  <data name="flyout_view_changed" xml:space="preserve"><value>Dein Wetter-Flyout zeigt jetzt {0}</value></data>
+  <data name="flyout_view_save_failed" xml:space="preserve"><value>Flyout-Ansicht konnte nicht gespeichert werden</value></data>
+  <data name="flyout_sunrise" xml:space="preserve"><value>Sonnenaufgang</value></data>
+  <data name="flyout_sunset" xml:space="preserve"><value>Sonnenuntergang</value></data>
+  <data name="flyout_sunrise_at" xml:space="preserve"><value>Sonnenaufgang um {0}</value></data>
+  <data name="flyout_sunset_at" xml:space="preserve"><value>Sonnenuntergang um {0}</value></data>
+  <data name="flyout_daily_legend" xml:space="preserve"><value>Regen · Tief / Hoch</value></data>
+  <data name="flyout_until_sunset" xml:space="preserve"><value>bis Sonnenuntergang</value></data>
+  <data name="flyout_until_sunrise" xml:space="preserve"><value>bis Sonnenaufgang</value></data>
+  <data name="flyout_total_daylight" xml:space="preserve"><value>Tageslicht gesamt</value></data>
+  <data name="flyout_longer_tomorrow" xml:space="preserve"><value>Morgen {0} länger</value></data>
+  <data name="flyout_shorter_tomorrow" xml:space="preserve"><value>Morgen {0} kürzer</value></data>
+  <data name="flyout_daylight_unavailable" xml:space="preserve"><value>Zeiten für Sonnenauf- und -untergang sind nicht verfügbar</value></data>
+  <data name="flyout_duration_hours_minutes" xml:space="preserve"><value>{0} Std. {1:00} Min.</value></data>
+  <data name="flyout_duration_seconds" xml:space="preserve"><value>{0} s</value></data>
+  <data name="flyout_duration_minutes_seconds" xml:space="preserve"><value>{0} Min. {1:00} s</value></data>
 </root>

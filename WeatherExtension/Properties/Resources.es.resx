@@ -136,4 +136,36 @@ El archivo ZIP se guardará en tu escritorio.</value></data>
   <data name="pin_to_dock_command_name" xml:space="preserve"><value>Anclar al Dock</value></data>
   <data name="unpin_from_dock_command_name" xml:space="preserve"><value>Desanclar del Dock</value></data>
   <data name="dock_pinned_tag" xml:space="preserve"><value>Anclado</value></data>
+  <data name="flyout_view_title" xml:space="preserve"><value>Vista del panel del dock</value></data>
+  <data name="flyout_view_description" xml:space="preserve"><value>Elige lo que ves al abrir una banda del tiempo anclada</value></data>
+  <data name="flyout_view_overview" xml:space="preserve"><value>Resumen</value></data>
+  <data name="flyout_view_overview_description" xml:space="preserve"><value>Condiciones actuales con las próximas horas y días</value></data>
+  <data name="flyout_view_glance" xml:space="preserve"><value>Vistazo</value></data>
+  <data name="flyout_view_glance_description" xml:space="preserve"><value>Solo las condiciones actuales</value></data>
+  <data name="flyout_view_next_hours" xml:space="preserve"><value>Próximas horas</value></data>
+  <data name="flyout_view_next_hours_description" xml:space="preserve"><value>Seis horas de temperaturas y probabilidad de lluvia</value></data>
+  <data name="flyout_view_daily" xml:space="preserve"><value>Pronóstico diario</value></data>
+  <data name="flyout_view_daily_description" xml:space="preserve"><value>Cinco días de rangos de temperatura y probabilidad de lluvia</value></data>
+  <data name="flyout_view_daylight" xml:space="preserve"><value>Luz del día</value></data>
+  <data name="flyout_view_daylight_description" xml:space="preserve"><value>Amanecer, atardecer y cuánta luz queda</value></data>
+  <data name="flyout_view_explorer" xml:space="preserve"><value>Explorador del pronóstico</value></data>
+  <data name="flyout_view_explorer_description" xml:space="preserve"><value>Elige un día para ver sus detalles. Funciona mejor con PowerToys recientes.</value></data>
+  <data name="command_choose_flyout_view" xml:space="preserve"><value>Elegir vista del panel</value></data>
+  <data name="flyout_view_current_tag" xml:space="preserve"><value>Seleccionada</value></data>
+  <data name="flyout_view_changed" xml:space="preserve"><value>Tu panel del tiempo ahora muestra {0}</value></data>
+  <data name="flyout_view_save_failed" xml:space="preserve"><value>No se pudo guardar la vista del panel</value></data>
+  <data name="flyout_sunrise" xml:space="preserve"><value>Amanecer</value></data>
+  <data name="flyout_sunset" xml:space="preserve"><value>Atardecer</value></data>
+  <data name="flyout_sunrise_at" xml:space="preserve"><value>Amanecer a las {0}</value></data>
+  <data name="flyout_sunset_at" xml:space="preserve"><value>Atardecer a las {0}</value></data>
+  <data name="flyout_daily_legend" xml:space="preserve"><value>Lluvia · Mín. / Máx.</value></data>
+  <data name="flyout_until_sunset" xml:space="preserve"><value>hasta el atardecer</value></data>
+  <data name="flyout_until_sunrise" xml:space="preserve"><value>hasta el amanecer</value></data>
+  <data name="flyout_total_daylight" xml:space="preserve"><value>Luz total del día</value></data>
+  <data name="flyout_longer_tomorrow" xml:space="preserve"><value>{0} más mañana</value></data>
+  <data name="flyout_shorter_tomorrow" xml:space="preserve"><value>{0} menos mañana</value></data>
+  <data name="flyout_daylight_unavailable" xml:space="preserve"><value>Las horas de amanecer y atardecer no están disponibles</value></data>
+  <data name="flyout_duration_hours_minutes" xml:space="preserve"><value>{0} h {1:00} min</value></data>
+  <data name="flyout_duration_seconds" xml:space="preserve"><value>{0} s</value></data>
+  <data name="flyout_duration_minutes_seconds" xml:space="preserve"><value>{0} min {1:00} s</value></data>
 </root>

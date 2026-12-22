@@ -22,6 +22,7 @@ public sealed partial class WeatherCommandsProvider : CommandProvider
 	private readonly WeatherListPage _weatherPage;
 	private readonly WeatherSettingsPage _settingsPage;
 	private readonly SubmitBugPage _submitBugPage = new();
+	private readonly ChooseFlyoutViewPage _chooseFlyoutViewPage;
 	private readonly ICommandItem[] _topLevelItems;
 	private readonly Lock _bandsSync = new();
 
@@ -63,6 +64,7 @@ public sealed partial class WeatherCommandsProvider : CommandProvider
 		// settings sheet instead of bouncing to the root command palette.
 		// The toolkit's built-in SettingsPage hard-codes CommandResult.GoHome().
 		_settingsPage = new WeatherSettingsPage(_settingsManager);
+		_chooseFlyoutViewPage = new ChooseFlyoutViewPage(_settingsManager);
 
 		// Create main weather page
 		_weatherPage = new WeatherListPage(_weatherService, _geocodingService, _settingsManager, _favoritesManager, _dockPinsManager);
@@ -73,7 +75,7 @@ public sealed partial class WeatherCommandsProvider : CommandProvider
 			{
 				Icon = Icons.WeatherIcon,
 				Title = Resources.plugin_name,
-				MoreCommands = [new CommandContextItem(_settingsPage), new CommandContextItem(_submitBugPage)],
+				MoreCommands = [new CommandContextItem(_settingsPage), new CommandContextItem(_chooseFlyoutViewPage), new CommandContextItem(_submitBugPage)],
 			},
 		];
 	}
@@ -169,7 +171,10 @@ public sealed partial class WeatherCommandsProvider : CommandProvider
 	private BandEntry CreateBand(Microsoft.CmdPal.Ext.Weather.Models.GeocodingResult location)
 	{
 		var bandCard = new WeatherBandCard(_weatherService, _geocodingService, _settingsManager, _favoritesManager, location);
-		var pinnedBand = new PinnedWeatherBand(location, _weatherService, _settingsManager, bandCard);
+		var pinnedBand = new PinnedWeatherBand(location, _weatherService, _settingsManager, bandCard)
+		{
+			MoreCommands = [new CommandContextItem(_chooseFlyoutViewPage)],
+		};
 
 		var dockItem = new WrappedDockItem(
 			[pinnedBand],
@@ -178,6 +183,7 @@ public sealed partial class WeatherCommandsProvider : CommandProvider
 			WeatherFormatter.DockBandTitle(location.DisplayName));
 
 		dockItem.Icon = Icons.WeatherIcon;
+		dockItem.MoreCommands = pinnedBand.MoreCommands;
 		pinnedBand.DockItem = dockItem;
 
 		return new BandEntry(pinnedBand, dockItem);
@@ -212,6 +218,7 @@ public sealed partial class WeatherCommandsProvider : CommandProvider
 		}
 
 		_weatherPage?.Dispose();
+		_chooseFlyoutViewPage.Dispose();
 		_weatherService?.Dispose();
 		_geocodingService?.Dispose();
 		base.Dispose();

@@ -20,6 +20,7 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 	private readonly OpenMeteoService _weatherService;
 	private readonly WeatherSettingsManager _settings;
 	private readonly WeatherBandCard _contentPage;
+	private readonly ForecastExplorerPage _explorerPage;
 	private readonly Timer _updateTimer;
 	private CancellationTokenSource _cts = new();
 	private bool _isDisposed;
@@ -39,8 +40,9 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 		_weatherService = weatherService ?? throw new ArgumentNullException(nameof(weatherService));
 		_settings = settings ?? throw new ArgumentNullException(nameof(settings));
 		_contentPage = contentPage ?? throw new ArgumentNullException(nameof(contentPage));
+		_explorerPage = new ForecastExplorerPage(_location, _weatherService, _settings);
 
-		Command = _contentPage;
+		SelectFlyoutPage();
 		Icon = Icons.WeatherIcon;
 		Title = Resources.dock_band_loading;
 		Subtitle = _location.DisplayName;
@@ -205,6 +207,11 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 			{
 				await _contentPage.LoadWeatherDataAsync().ConfigureAwait(false);
 			}
+
+			if (!_isDisposed && Command == _explorerPage)
+			{
+				await _explorerPage.LoadAsync().ConfigureAwait(false);
+			}
 		}
 		catch (OperationCanceledException)
 		{
@@ -255,6 +262,7 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 
 		try
 		{
+			SelectFlyoutPage();
 			await UpdateWeatherAsync().ConfigureAwait(false);
 		}
 		catch (Exception ex)
@@ -262,6 +270,18 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 			WeatherLogger.LogToHost(
 				MessageState.Error,
 				$"Pinned band settings refresh failed: {ex.Message}");
+		}
+	}
+
+	/// <summary>
+	/// The forecast explorer is a list page; every other view is a card.
+	/// </summary>
+	private void SelectFlyoutPage()
+	{
+		ICommand page = _settings.FlyoutView == DockFlyoutView.Explorer ? _explorerPage : _contentPage;
+		if (Command != page)
+		{
+			Command = page;
 		}
 	}
 
@@ -293,5 +313,6 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 
 		_cts.Dispose();
 		_contentPage.Dispose();
+		_explorerPage.Dispose();
 	}
 }

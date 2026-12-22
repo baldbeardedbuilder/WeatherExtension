@@ -7,19 +7,34 @@ using Microsoft.CmdPal.Ext.Weather.Models;
 using Microsoft.CmdPal.Ext.Weather.Services;
 using Microsoft.CommandPalette.Extensions;
 using Microsoft.CommandPalette.Extensions.Toolkit;
-using System.Globalization;
 
 namespace Microsoft.CmdPal.Ext.Weather.Pages;
 
+/// <summary>
+/// The card a pinned weather band opens in the dock. It shows whichever
+/// <see cref="DockFlyoutView"/> the user picked.
+/// </summary>
 internal sealed partial class WeatherBandCard : ContentPage, IDisposable
 {
 	private readonly OpenMeteoService _weatherService;
 	private readonly IGeocodingService _geocodingService;
 	private readonly WeatherSettingsManager _settings;
 	private readonly FavoritesManager? _favoritesManager;
-	private readonly FormContent _weatherForm = new();
 	private readonly CancellationTokenSource _cts = new();
 	private readonly GeocodingResult? _fixedLocation;
+	private readonly Lock _sync = new();
+	private readonly Lock _renderSync = new();
+
+	private FormContent _weatherForm = new();
+	private GeocodingResult? _location;
+	private WeatherData? _weather;
+	private ForecastData? _forecast;
+	private HourlyForecastData? _hourly;
+	private string? _weatherTemperatureUnit;
+	private string? _weatherWindSpeedUnit;
+	private long _loadGeneration;
+	private string? _messageTitle = Resources.loading;
+	private string? _message = Resources.loading_data;
 
 	public WeatherBandCard(
 		OpenMeteoService weatherService,
@@ -39,8 +54,7 @@ internal sealed partial class WeatherBandCard : ContentPage, IDisposable
 		Title = Resources.plugin_name;
 		Icon = Icons.WeatherIcon;
 
-		_weatherForm.TemplateJson = GetCardTemplate();
-		_weatherForm.DataJson = GetLoadingData();
+		Render();
 
 		_settings.Settings.SettingsChanged += OnSettingsChanged;
 		if (_favoritesManager != null)
@@ -51,10 +65,32 @@ internal sealed partial class WeatherBandCard : ContentPage, IDisposable
 		_ = LoadWeatherDataAsync();
 	}
 
-	public override IContent[] GetContent() => [_weatherForm];
+	/// <summary>
+	/// The host asks for content each time the flyout opens, so rebuild the
+	/// card from cached weather with the current time. That keeps countdowns
+	/// and the next few hours fresh between network refreshes.
+	/// </summary>
+	public override IContent[] GetContent()
+	{
+		Render();
+		lock (_sync)
+		{
+			return [_weatherForm];
+		}
+	}
 
 	internal async Task LoadWeatherDataAsync()
 	{
+		long generation;
+		string temperatureUnit;
+		string windSpeedUnit;
+		lock (_sync)
+		{
+			generation = ++_loadGeneration;
+			temperatureUnit = _settings.TemperatureUnit;
+			windSpeedUnit = _settings.WindSpeedUnit;
+		}
+
 		try
 		{
 			GeocodingResult location;
@@ -68,9 +104,7 @@ internal sealed partial class WeatherBandCard : ContentPage, IDisposable
 				var favorites = _favoritesManager.GetFavorites();
 				if (favorites.Count == 0)
 				{
-					_weatherForm.DataJson = GetErrorData(
-						Resources.no_favorites_hint);
-					RaiseItemsChanged();
+					ShowMessage(generation, Resources.plugin_name, Resources.no_favorites_hint);
 					return;
 				}
 
@@ -78,543 +112,174 @@ internal sealed partial class WeatherBandCard : ContentPage, IDisposable
 			}
 			else
 			{
-				_weatherForm.DataJson = GetErrorData(
-					Resources.location_not_found);
-				RaiseItemsChanged();
+				ShowMessage(generation, Resources.plugin_name, Resources.location_not_found);
 				return;
 			}
+
 			var weather = await _weatherService.GetCurrentWeatherAsync(
 				location.Latitude,
 				location.Longitude,
-				_settings.TemperatureUnit,
-				_settings.WindSpeedUnit,
+				temperatureUnit,
+				windSpeedUnit,
 				_cts.Token);
 
 			var forecast = await _weatherService.GetForecastAsync(
 				location.Latitude,
 				location.Longitude,
-				_settings.TemperatureUnit,
+				temperatureUnit,
 				_cts.Token);
 
 			var hourly = await _weatherService.GetHourlyForecastAsync(
 				location.Latitude,
 				location.Longitude,
-				_settings.TemperatureUnit,
-				_settings.WindSpeedUnit,
+				temperatureUnit,
+				windSpeedUnit,
 				_cts.Token);
 
-			_weatherForm.DataJson = BuildWeatherData(location, weather, forecast, hourly);
+			lock (_sync)
+			{
+				if (generation != _loadGeneration)
+				{
+					return;
+				}
+
+				_location = location;
+				_weather = weather;
+				_forecast = forecast;
+				_hourly = hourly;
+				_weatherTemperatureUnit = temperatureUnit;
+				_weatherWindSpeedUnit = windSpeedUnit;
+				_messageTitle = null;
+				_message = null;
+			}
+
+			if (Render())
+			{
+				RaiseItemsChanged();
+			}
+		}
+		catch (OperationCanceledException)
+		{
+			return;
+		}
+		catch (Exception ex)
+		{
+			lock (_sync)
+			{
+				if (generation != _loadGeneration)
+				{
+					return;
+				}
+			}
+
+			WeatherLogger.LogToHost(
+				MessageState.Error,
+				$"Content page weather load error: {ex.Message}");
+
+			ShowMessage(generation, _fixedLocation?.DisplayName ?? Resources.plugin_name, Resources.unavailable);
+		}
+	}
+
+	/// <summary>
+	/// Builds what the flyout shows right now. The forecast explorer is its
+	/// own list page, so this card shows the overview when that's selected.
+	/// </summary>
+	internal FlyoutSnapshot? CreateSnapshot(DateTime utcNow)
+	{
+		lock (_sync)
+		{
+			if (_location == null)
+			{
+				return null;
+			}
+
+			return FlyoutSnapshot.Create(
+				_location,
+				_weather,
+				_forecast,
+				_hourly,
+				_weatherTemperatureUnit ?? _settings.TemperatureUnit,
+				_weatherWindSpeedUnit ?? _settings.WindSpeedUnit,
+				_settings.Use24HourClock,
+				utcNow);
+		}
+	}
+
+	private void ShowMessage(long generation, string title, string message)
+	{
+		lock (_sync)
+		{
+			if (generation != _loadGeneration)
+			{
+				return;
+			}
+
+			_messageTitle = title;
+			_message = message;
+		}
+
+		if (Render())
+		{
 			RaiseItemsChanged();
+		}
+	}
+
+	/// <summary>
+	/// Updates the form. Returns true when the layout changed and the host
+	/// needs to fetch a new form. Renders are serialized so a slow render
+	/// from older inputs can't overwrite a newer one.
+	/// </summary>
+	private bool Render()
+	{
+		lock (_renderSync)
+		{
+			return RenderCore();
+		}
+	}
+
+	private bool RenderCore()
+	{
+		(string Template, string Data) card;
+		try
+		{
+			string? title;
+			string? message;
+			lock (_sync)
+			{
+				title = _messageTitle;
+				message = _message;
+			}
+
+			var snapshot = message == null ? CreateSnapshot(DateTime.UtcNow) : null;
+			card = snapshot == null
+				? FlyoutCards.Message(title ?? Resources.plugin_name, message ?? Resources.loading_data)
+				: FlyoutCards.Build(_settings.FlyoutView, snapshot);
 		}
 		catch (Exception ex)
 		{
 			WeatherLogger.LogToHost(
 				MessageState.Error,
-				$"Content page weather load error: {ex.Message}");
-
-			_weatherForm.DataJson = GetErrorData(
-				Resources.unavailable);
-			RaiseItemsChanged();
-		}
-	}
-
-	private string BuildWeatherData(
-		GeocodingResult location,
-		WeatherData? weather,
-		ForecastData? forecast,
-		HourlyForecastData? hourly)
-	{
-		var tempUnit = _settings.TemperatureUnit == "celsius" ? "\u00B0C" : "\u00B0F";
-		var windUnit = _settings.WindSpeedUnit == "mph" ? "mph" : "km/h";
-
-		var currentTemp = "--";
-		var currentCondition = Resources.card_condition_unknown;
-		var currentIcon = "\uD83C\uDF24\uFE0F";
-		var feelsLike = "--";
-		var humidity = "--";
-		var wind = "--";
-		var todayHighLow = "--";
-
-		if (weather?.Current != null)
-		{
-			var c = weather.Current;
-			currentTemp = $"{c.Temperature:F0}{tempUnit}";
-			currentCondition = Icons.GetWeatherDescription(c.WeatherCode);
-			currentIcon = GetEmojiForWeatherCode(c.WeatherCode);
-			feelsLike = $"{c.ApparentTemperature:F0}{tempUnit}";
-			humidity = $"{c.RelativeHumidity}%";
-			wind = $"{c.WindSpeed:F1} {windUnit}";
+				$"Dock flyout render error: {ex.Message}");
+			card = FlyoutCards.Message(Resources.plugin_name, Resources.unavailable);
 		}
 
-		if (forecast?.Daily?.TemperatureMax?.Count > 0 &&
-			forecast.Daily.TemperatureMin?.Count > 0)
+		lock (_sync)
 		{
-			var high = forecast.Daily.TemperatureMax[0];
-			var low = forecast.Daily.TemperatureMin[0];
-			todayHighLow = $"{high:F0}{tempUnit} / {low:F0}{tempUnit}";
-		}
-
-		var hour1Time = "--";
-		var hour1Icon = currentIcon;
-		var hour1Temp = "--";
-		var hour1Precip = "--";
-		var hour2Time = "--";
-		var hour2Icon = currentIcon;
-		var hour2Temp = "--";
-		var hour2Precip = "--";
-		var hour3Time = "--";
-		var hour3Icon = currentIcon;
-		var hour3Temp = "--";
-		var hour3Precip = "--";
-
-		if (hourly?.Hourly != null)
-		{
-			var now = DateTime.Now;
-			var hoursAdded = 0;
-
-			for (var i = 0; i < (hourly.Hourly.Time?.Count ?? 0) && hoursAdded < 3; i++)
+			// Swapping the whole form keeps the host from ever pairing one
+			// view's template with another view's data mid-update.
+			if (_weatherForm.TemplateJson != card.Template)
 			{
-				var timeStr = hourly.Hourly.Time?[i];
-				if (timeStr == null || !DateTime.TryParse(timeStr, CultureInfo.InvariantCulture, DateTimeStyles.None, out var hourTime))
-				{
-					continue;
-				}
-
-				if (hourTime <= now)
-				{
-					continue;
-				}
-
-				var time = WeatherFormatter.Hour(hourTime, _settings.Use24HourClock);
-				var weatherCode = hourly.Hourly.WeatherCode?[i] ?? 0;
-				var icon = GetEmojiForWeatherCode(weatherCode);
-				var temp = $"{hourly.Hourly.Temperature?[i]:F0}{tempUnit}";
-				var precip = $"{hourly.Hourly.PrecipitationProbability?[i] ?? 0}%";
-
-				if (hoursAdded == 0)
-				{
-					hour1Time = time;
-					hour1Icon = icon;
-					hour1Temp = temp;
-					hour1Precip = precip;
-				}
-				else if (hoursAdded == 1)
-				{
-					hour2Time = time;
-					hour2Icon = icon;
-					hour2Temp = temp;
-					hour2Precip = precip;
-				}
-				else if (hoursAdded == 2)
-				{
-					hour3Time = time;
-					hour3Icon = icon;
-					hour3Temp = temp;
-					hour3Precip = precip;
-				}
-
-				hoursAdded++;
+				_weatherForm = new FormContent { TemplateJson = card.Template, DataJson = card.Data };
+				return true;
 			}
-		}
 
-		var day1Name = "--";
-		var day1Icon = currentIcon;
-		var day1Condition = "--";
-		var day1HighLow = "--";
-		var day2Name = "--";
-		var day2Icon = currentIcon;
-		var day2Condition = "--";
-		var day2HighLow = "--";
-		var day3Name = "--";
-		var day3Icon = currentIcon;
-		var day3Condition = "--";
-		var day3HighLow = "--";
-
-		if (forecast?.Daily != null && forecast.Daily.Time?.Count >= 4)
-		{
-			for (var i = 1; i <= 3; i++)
+			if (_weatherForm.DataJson != card.Data)
 			{
-				if (forecast.Daily.Time == null || i >= forecast.Daily.Time.Count)
-				{
-					break;
-				}
-
-				var dateStr = forecast.Daily.Time[i];
-				if (DateTime.TryParse(dateStr, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
-				{
-					var dayName = date.ToString("ddd", CultureInfo.CurrentCulture);
-					var weatherCode = forecast.Daily.WeatherCode?[i] ?? 0;
-					var icon = GetEmojiForWeatherCode(weatherCode);
-					var condition = Icons.GetWeatherDescription(weatherCode);
-					var high = forecast.Daily.TemperatureMax?[i] ?? 0;
-					var low = forecast.Daily.TemperatureMin?[i] ?? 0;
-					var highLow = $"{high:F0}{tempUnit} / {low:F0}{tempUnit}";
-
-					if (i == 1)
-					{
-						day1Name = dayName;
-						day1Icon = icon;
-						day1Condition = condition;
-						day1HighLow = highLow;
-					}
-					else if (i == 2)
-					{
-						day2Name = dayName;
-						day2Icon = icon;
-						day2Condition = condition;
-						day2HighLow = highLow;
-					}
-					else if (i == 3)
-					{
-						day3Name = dayName;
-						day3Icon = icon;
-						day3Condition = condition;
-						day3HighLow = highLow;
-					}
-				}
+				_weatherForm.DataJson = card.Data;
 			}
+
+			return false;
 		}
-
-		var locationName = location.DisplayName;
-
-		return $$"""
-        {
-            "locationName": "{{locationName}}",
-            "currentIcon": "{{currentIcon}}",
-            "currentTemp": "{{currentTemp}}",
-            "currentCondition": "{{currentCondition}}",
-            "feelsLike": "{{feelsLike}}",
-            "todayHighLow": "{{todayHighLow}}",
-            "humidity": "{{humidity}}",
-            "wind": "{{wind}}",
-            "hour1Time": "{{hour1Time}}",
-            "hour1Icon": "{{hour1Icon}}",
-            "hour1Temp": "{{hour1Temp}}",
-            "hour1Precip": "{{hour1Precip}}",
-            "hour2Time": "{{hour2Time}}",
-            "hour2Icon": "{{hour2Icon}}",
-            "hour2Temp": "{{hour2Temp}}",
-            "hour2Precip": "{{hour2Precip}}",
-            "hour3Time": "{{hour3Time}}",
-            "hour3Icon": "{{hour3Icon}}",
-            "hour3Temp": "{{hour3Temp}}",
-            "hour3Precip": "{{hour3Precip}}",
-            "day1Name": "{{day1Name}}",
-            "day1Icon": "{{day1Icon}}",
-            "day1Condition": "{{day1Condition}}",
-            "day1HighLow": "{{day1HighLow}}",
-            "day2Name": "{{day2Name}}",
-            "day2Icon": "{{day2Icon}}",
-            "day2Condition": "{{day2Condition}}",
-            "day2HighLow": "{{day2HighLow}}",
-            "day3Name": "{{day3Name}}",
-            "day3Icon": "{{day3Icon}}",
-            "day3Condition": "{{day3Condition}}",
-            "day3HighLow": "{{day3HighLow}}"
-        }
-        """;
-	}
-
-	private static string GetEmojiForWeatherCode(int weatherCode)
-	{
-		return weatherCode switch
-		{
-			0 => "\u2600\uFE0F",
-			1 or 2 => "\uD83C\uDF24\uFE0F",
-			3 => "\u26C5",
-			45 or 48 => "\uD83C\uDF2B\uFE0F",
-			51 or 53 or 55 => "\uD83C\uDF26\uFE0F",
-			56 or 57 => "\uD83C\uDF27\uFE0F",
-			61 or 63 or 65 => "\uD83C\uDF27\uFE0F",
-			66 or 67 => "\uD83C\uDF27\uFE0F",
-			71 or 73 or 75 or 77 => "\u2744\uFE0F",
-			80 or 81 or 82 => "\uD83C\uDF26\uFE0F",
-			85 or 86 => "\uD83C\uDF28\uFE0F",
-			95 => "\u26C8\uFE0F",
-			96 or 99 => "\u26C8\uFE0F",
-			_ => "\uD83C\uDF24\uFE0F",
-		};
-	}
-
-	private static string GetLoadingData()
-	{
-		return $$"""
-        {
-            "locationName": "{{Resources.loading}}",
-            "currentIcon": "🌤️",
-            "currentTemp": "--",
-            "currentCondition": "{{Resources.loading_data}}",
-            "feelsLike": "--",
-            "todayHighLow": "--",
-            "humidity": "--",
-            "wind": "--",
-            "hour1Time": "--",
-            "hour1Icon": "🌤️",
-            "hour1Temp": "--",
-            "hour1Precip": "--",
-            "hour2Time": "--",
-            "hour2Icon": "🌤️",
-            "hour2Temp": "--",
-            "hour2Precip": "--",
-            "hour3Time": "--",
-            "hour3Icon": "🌤️",
-            "hour3Temp": "--",
-            "hour3Precip": "--",
-            "day1Name": "--",
-            "day1Icon": "🌤️",
-            "day1Condition": "--",
-            "day1HighLow": "--",
-            "day2Name": "--",
-            "day2Icon": "🌤️",
-            "day2Condition": "--",
-            "day2HighLow": "--",
-            "day3Name": "--",
-            "day3Icon": "🌤️",
-            "day3Condition": "--",
-            "day3HighLow": "--"
-        }
-        """;
-	}
-
-	private static string GetErrorData(string errorMessage)
-	{
-		return $$"""
-        {
-            "locationName": "{{errorMessage}}",
-            "currentIcon": "⚠️",
-            "currentTemp": "--",
-            "currentCondition": "{{errorMessage}}",
-            "feelsLike": "--",
-            "todayHighLow": "--",
-            "humidity": "--",
-            "wind": "--",
-            "hour1Time": "--",
-            "hour1Icon": "🌤️",
-            "hour1Temp": "--",
-            "hour1Precip": "--",
-            "hour2Time": "--",
-            "hour2Icon": "🌤️",
-            "hour2Temp": "--",
-            "hour2Precip": "--",
-            "hour3Time": "--",
-            "hour3Icon": "🌤️",
-            "hour3Temp": "--",
-            "hour3Precip": "--",
-            "day1Name": "--",
-            "day1Icon": "🌤️",
-            "day1Condition": "--",
-            "day1HighLow": "--",
-            "day2Name": "--",
-            "day2Icon": "🌤️",
-            "day2Condition": "--",
-            "day2HighLow": "--",
-            "day3Name": "--",
-            "day3Icon": "🌤️",
-            "day3Condition": "--",
-            "day3HighLow": "--"
-        }
-        """;
-	}
-
-	private static string GetCardTemplate()
-	{
-		return $$"""
-        {
-            "type": "AdaptiveCard",
-            "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
-            "version": "1.5",
-            "body": [
-                {
-                    "type": "TextBlock",
-                    "text": "${locationName}",
-                    "size": "large",
-                    "weight": "bolder"
-                },
-                {
-                    "type": "ColumnSet",
-                    "spacing": "large",
-                    "columns": [
-                        {
-                            "type": "Column",
-                            "width": "3",
-                            "items": [
-                                {
-                                    "type": "TextBlock",
-                                    "text": "{{Resources.card_section_current}}",
-                                    "weight": "bolder",
-                                    "size": "medium"
-                                }
-                            ]
-                        },
-                        {
-                            "type": "Column",
-                            "width": "3",
-                            "spacing": "medium",
-                            "items": [
-                                {
-                                    "type": "TextBlock",
-                                    "text": "{{Resources.card_section_next_three_hours}}",
-                                    "weight": "bolder",
-                                    "size": "medium"
-                                }
-                            ]
-                        }
-                    ]
-                },
-                {
-                    "type": "ColumnSet",
-                    "columns": [
-                        {
-                            "type": "Column",
-                            "width": "3",
-                            "style": "emphasis",
-                            "items": [
-                                {
-                                    "type": "ColumnSet",
-                                    "columns": [
-                                        {
-                                            "type": "Column",
-                                            "width": "auto",
-                                            "verticalContentAlignment": "center",
-                                            "horizontalAlignment": "center",
-                                            "items": [
-                                                {
-                                                    "type": "TextBlock",
-                                                    "text": "${currentIcon}",
-                                                    "size": "extraLarge",
-                                                    "horizontalAlignment": "center"
-                                                },
-                                                {
-                                                    "type": "TextBlock",
-                                                    "text": "${currentTemp}",
-                                                    "size": "extraLarge",
-                                                    "weight": "bolder",
-                                                    "horizontalAlignment": "center",
-                                                    "spacing": "none"
-                                                },
-                                                {
-                                                    "type": "TextBlock",
-                                                    "text": "${currentCondition}",
-                                                    "horizontalAlignment": "center",
-                                                    "wrap": true,
-                                                    "spacing": "none",
-                                                    "isSubtle": true
-                                                }
-                                            ]
-                                        },
-                                        {
-                                            "type": "Column",
-                                            "width": "stretch",
-                                            "spacing": "large",
-                                            "verticalContentAlignment": "center",
-                                            "items": [
-                                                {
-                                                    "type": "FactSet",
-                                                    "facts": [
-                                                        { "title": "{{Resources.feels_like}}", "value": "${feelsLike}" },
-                                                        { "title": "{{Resources.card_label_high_low}}", "value": "${todayHighLow}" },
-                                                        { "title": "{{Resources.humidity}}", "value": "${humidity}" },
-                                                        { "title": "{{Resources.wind_speed}}", "value": "${wind}" }
-                                                    ]
-                                                }
-                                            ]
-                                        }
-                                    ]
-                                }
-                            ]
-                        },
-                        {
-                            "type": "Column",
-                            "width": "1",
-                            "spacing": "medium",
-                            "style": "emphasis",
-                            "verticalContentAlignment": "center",
-                            "items": [
-                                { "type": "TextBlock", "text": "${hour1Time}", "weight": "bolder", "horizontalAlignment": "center" },
-                                { "type": "TextBlock", "text": "${hour1Icon}", "horizontalAlignment": "center", "size": "large", "spacing": "small" },
-                                { "type": "TextBlock", "text": "${hour1Temp} / ${hour1Precip}", "horizontalAlignment": "center", "spacing": "small" }
-                            ]
-                        },
-                        {
-                            "type": "Column",
-                            "width": "1",
-                            "spacing": "small",
-                            "style": "emphasis",
-                            "verticalContentAlignment": "center",
-                            "items": [
-                                { "type": "TextBlock", "text": "${hour2Time}", "weight": "bolder", "horizontalAlignment": "center" },
-                                { "type": "TextBlock", "text": "${hour2Icon}", "horizontalAlignment": "center", "size": "large", "spacing": "small" },
-                                { "type": "TextBlock", "text": "${hour2Temp} / ${hour2Precip}", "horizontalAlignment": "center", "spacing": "small" }
-                            ]
-                        },
-                        {
-                            "type": "Column",
-                            "width": "1",
-                            "spacing": "small",
-                            "style": "emphasis",
-                            "verticalContentAlignment": "center",
-                            "items": [
-                                { "type": "TextBlock", "text": "${hour3Time}", "weight": "bolder", "horizontalAlignment": "center" },
-                                { "type": "TextBlock", "text": "${hour3Icon}", "horizontalAlignment": "center", "size": "large", "spacing": "small" },
-                                { "type": "TextBlock", "text": "${hour3Temp} / ${hour3Precip}", "horizontalAlignment": "center", "spacing": "small" }
-                            ]
-                        }
-                    ]
-                },
-                {
-                    "type": "TextBlock",
-                    "text": "{{Resources.card_section_three_day_forecast}}",
-                    "size": "medium",
-                    "weight": "bolder",
-                    "separator": true,
-                    "spacing": "large"
-                },
-                {
-                    "type": "ColumnSet",
-                    "columns": [
-                        {
-                            "type": "Column",
-                            "width": "stretch",
-                            "style": "emphasis",
-                            "verticalContentAlignment": "top",
-                            "items": [
-                                { "type": "TextBlock", "text": "${day1Name}", "weight": "bolder", "horizontalAlignment": "center" },
-                                { "type": "TextBlock", "text": "${day1Icon}", "horizontalAlignment": "center", "size": "large", "spacing": "small" },
-                                { "type": "TextBlock", "text": "${day1Condition}", "horizontalAlignment": "center", "isSubtle": true, "wrap": true, "size": "small", "spacing": "small" },
-                                { "type": "TextBlock", "text": "${day1HighLow}", "horizontalAlignment": "center", "spacing": "small" }
-                            ]
-                        },
-                        {
-                            "type": "Column",
-                            "width": "stretch",
-                            "style": "emphasis",
-                            "spacing": "medium",
-                            "verticalContentAlignment": "top",
-                            "items": [
-                                { "type": "TextBlock", "text": "${day2Name}", "weight": "bolder", "horizontalAlignment": "center" },
-                                { "type": "TextBlock", "text": "${day2Icon}", "horizontalAlignment": "center", "size": "large", "spacing": "small" },
-                                { "type": "TextBlock", "text": "${day2Condition}", "horizontalAlignment": "center", "isSubtle": true, "wrap": true, "size": "small", "spacing": "small" },
-                                { "type": "TextBlock", "text": "${day2HighLow}", "horizontalAlignment": "center", "spacing": "small" }
-                            ]
-                        },
-                        {
-                            "type": "Column",
-                            "width": "stretch",
-                            "style": "emphasis",
-                            "spacing": "medium",
-                            "verticalContentAlignment": "top",
-                            "items": [
-                                { "type": "TextBlock", "text": "${day3Name}", "weight": "bolder", "horizontalAlignment": "center" },
-                                { "type": "TextBlock", "text": "${day3Icon}", "horizontalAlignment": "center", "size": "large", "spacing": "small" },
-                                { "type": "TextBlock", "text": "${day3Condition}", "horizontalAlignment": "center", "isSubtle": true, "wrap": true, "size": "small", "spacing": "small" },
-                                { "type": "TextBlock", "text": "${day3HighLow}", "horizontalAlignment": "center", "spacing": "small" }
-                            ]
-                        }
-                    ]
-                }
-            ]
-        }
-        """;
 	}
 
 	private async void OnFavoritesChanged(object? sender, EventArgs e)
@@ -632,11 +297,17 @@ internal sealed partial class WeatherBandCard : ContentPage, IDisposable
 
 	public void Dispose()
 	{
+		lock (_sync)
+		{
+			_loadGeneration++;
+		}
+
 		_settings.Settings.SettingsChanged -= OnSettingsChanged;
 		if (_favoritesManager != null)
 		{
 			_favoritesManager.FavoritesChanged -= OnFavoritesChanged;
 		}
+
 		_cts?.Cancel();
 		_cts?.Dispose();
 	}

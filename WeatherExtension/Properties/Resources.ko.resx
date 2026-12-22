@@ -136,4 +136,36 @@ ZIP 파일이 바탕화면에 저장됩니다.</value></data>
   <data name="pin_to_dock_command_name" xml:space="preserve"><value>독에 고정</value></data>
   <data name="unpin_from_dock_command_name" xml:space="preserve"><value>독에서 고정 해제</value></data>
   <data name="dock_pinned_tag" xml:space="preserve"><value>고정됨</value></data>
+  <data name="flyout_view_title" xml:space="preserve"><value>독 플라이아웃 보기</value></data>
+  <data name="flyout_view_description" xml:space="preserve"><value>고정된 날씨 밴드를 열 때 표시할 내용을 선택하세요</value></data>
+  <data name="flyout_view_overview" xml:space="preserve"><value>개요</value></data>
+  <data name="flyout_view_overview_description" xml:space="preserve"><value>현재 날씨와 앞으로 몇 시간 및 며칠</value></data>
+  <data name="flyout_view_glance" xml:space="preserve"><value>한눈에 보기</value></data>
+  <data name="flyout_view_glance_description" xml:space="preserve"><value>현재 날씨만</value></data>
+  <data name="flyout_view_next_hours" xml:space="preserve"><value>앞으로 몇 시간</value></data>
+  <data name="flyout_view_next_hours_description" xml:space="preserve"><value>6시간 동안의 기온과 강수 확률</value></data>
+  <data name="flyout_view_daily" xml:space="preserve"><value>일별 전망</value></data>
+  <data name="flyout_view_daily_description" xml:space="preserve"><value>5일간의 기온 범위와 강수 확률</value></data>
+  <data name="flyout_view_daylight" xml:space="preserve"><value>일광</value></data>
+  <data name="flyout_view_daylight_description" xml:space="preserve"><value>일출, 일몰 및 남은 일광 시간</value></data>
+  <data name="flyout_view_explorer" xml:space="preserve"><value>예보 탐색기</value></data>
+  <data name="flyout_view_explorer_description" xml:space="preserve"><value>날짜를 선택하면 자세한 정보가 표시됩니다. 최신 PowerToys에서 가장 잘 작동합니다.</value></data>
+  <data name="command_choose_flyout_view" xml:space="preserve"><value>플라이아웃 보기 선택</value></data>
+  <data name="flyout_view_current_tag" xml:space="preserve"><value>선택됨</value></data>
+  <data name="flyout_view_changed" xml:space="preserve"><value>날씨 플라이아웃이 이제 {0}을(를) 표시합니다</value></data>
+  <data name="flyout_view_save_failed" xml:space="preserve"><value>플라이아웃 보기를 저장할 수 없습니다</value></data>
+  <data name="flyout_sunrise" xml:space="preserve"><value>일출</value></data>
+  <data name="flyout_sunset" xml:space="preserve"><value>일몰</value></data>
+  <data name="flyout_sunrise_at" xml:space="preserve"><value>일출 {0}</value></data>
+  <data name="flyout_sunset_at" xml:space="preserve"><value>일몰 {0}</value></data>
+  <data name="flyout_daily_legend" xml:space="preserve"><value>강수 · 최저 / 최고</value></data>
+  <data name="flyout_until_sunset" xml:space="preserve"><value>일몰까지</value></data>
+  <data name="flyout_until_sunrise" xml:space="preserve"><value>일출까지</value></data>
+  <data name="flyout_total_daylight" xml:space="preserve"><value>총 일광 시간</value></data>
+  <data name="flyout_longer_tomorrow" xml:space="preserve"><value>내일은 {0} 더 깁니다</value></data>
+  <data name="flyout_shorter_tomorrow" xml:space="preserve"><value>내일은 {0} 더 짧습니다</value></data>
+  <data name="flyout_daylight_unavailable" xml:space="preserve"><value>일출 및 일몰 시간을 사용할 수 없습니다</value></data>
+  <data name="flyout_duration_hours_minutes" xml:space="preserve"><value>{0}시간 {1:00}분</value></data>
+  <data name="flyout_duration_seconds" xml:space="preserve"><value>{0}초</value></data>
+  <data name="flyout_duration_minutes_seconds" xml:space="preserve"><value>{0}분 {1:00}초</value></data>
 </root>

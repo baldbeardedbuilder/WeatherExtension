@@ -136,4 +136,36 @@ ZIP-файл будет сохранён на рабочем столе.</value>
   <data name="pin_to_dock_command_name" xml:space="preserve"><value>Закрепить на панели</value></data>
   <data name="unpin_from_dock_command_name" xml:space="preserve"><value>Открепить от панели</value></data>
   <data name="dock_pinned_tag" xml:space="preserve"><value>Закреплено</value></data>
+  <data name="flyout_view_title" xml:space="preserve"><value>Вид всплывающей панели дока</value></data>
+  <data name="flyout_view_description" xml:space="preserve"><value>Выберите, что показывать при открытии закреплённой полосы погоды</value></data>
+  <data name="flyout_view_overview" xml:space="preserve"><value>Обзор</value></data>
+  <data name="flyout_view_overview_description" xml:space="preserve"><value>Текущие условия, ближайшие часы и дни</value></data>
+  <data name="flyout_view_glance" xml:space="preserve"><value>Кратко</value></data>
+  <data name="flyout_view_glance_description" xml:space="preserve"><value>Только текущие условия</value></data>
+  <data name="flyout_view_next_hours" xml:space="preserve"><value>Ближайшие часы</value></data>
+  <data name="flyout_view_next_hours_description" xml:space="preserve"><value>Температура и вероятность дождя на шесть часов</value></data>
+  <data name="flyout_view_daily" xml:space="preserve"><value>Прогноз по дням</value></data>
+  <data name="flyout_view_daily_description" xml:space="preserve"><value>Диапазоны температур и вероятность дождя на пять дней</value></data>
+  <data name="flyout_view_daylight" xml:space="preserve"><value>Световой день</value></data>
+  <data name="flyout_view_daylight_description" xml:space="preserve"><value>Восход, закат и сколько осталось светлого времени</value></data>
+  <data name="flyout_view_explorer" xml:space="preserve"><value>Обозреватель прогноза</value></data>
+  <data name="flyout_view_explorer_description" xml:space="preserve"><value>Выберите день, чтобы увидеть подробности. Лучше всего работает с новыми PowerToys.</value></data>
+  <data name="command_choose_flyout_view" xml:space="preserve"><value>Выбрать вид панели</value></data>
+  <data name="flyout_view_current_tag" xml:space="preserve"><value>Выбрано</value></data>
+  <data name="flyout_view_changed" xml:space="preserve"><value>Панель погоды теперь показывает: {0}</value></data>
+  <data name="flyout_view_save_failed" xml:space="preserve"><value>Не удалось сохранить вид панели</value></data>
+  <data name="flyout_sunrise" xml:space="preserve"><value>Восход</value></data>
+  <data name="flyout_sunset" xml:space="preserve"><value>Закат</value></data>
+  <data name="flyout_sunrise_at" xml:space="preserve"><value>Восход в {0}</value></data>
+  <data name="flyout_sunset_at" xml:space="preserve"><value>Закат в {0}</value></data>
+  <data name="flyout_daily_legend" xml:space="preserve"><value>Дождь · Мин. / Макс.</value></data>
+  <data name="flyout_until_sunset" xml:space="preserve"><value>до заката</value></data>
+  <data name="flyout_until_sunrise" xml:space="preserve"><value>до восхода</value></data>
+  <data name="flyout_total_daylight" xml:space="preserve"><value>Продолжительность дня</value></data>
+  <data name="flyout_longer_tomorrow" xml:space="preserve"><value>Завтра на {0} дольше</value></data>
+  <data name="flyout_shorter_tomorrow" xml:space="preserve"><value>Завтра на {0} короче</value></data>
+  <data name="flyout_daylight_unavailable" xml:space="preserve"><value>Время восхода и заката недоступно</value></data>
+  <data name="flyout_duration_hours_minutes" xml:space="preserve"><value>{0} ч {1:00} мин</value></data>
+  <data name="flyout_duration_seconds" xml:space="preserve"><value>{0} с</value></data>
+  <data name="flyout_duration_minutes_seconds" xml:space="preserve"><value>{0} мин {1:00} с</value></data>
 </root>
