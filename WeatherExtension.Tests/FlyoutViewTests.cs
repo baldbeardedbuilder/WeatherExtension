@@ -11,6 +11,7 @@ using BaldBeardedBuilder.WeatherExtension;
 using Microsoft.CmdPal.Ext.Weather.Models;
 using Microsoft.CmdPal.Ext.Weather.Pages;
 using Microsoft.CmdPal.Ext.Weather.Services;
+using Microsoft.CommandPalette.Extensions;
 
 namespace Microsoft.CmdPal.Ext.Weather.UnitTests;
 
@@ -148,6 +149,39 @@ public partial class FlyoutViewTests
 	}
 
 	[TestMethod]
+	public async Task Explorer_UsesCapturedUnitsAndIgnoresOlderLoads()
+	{
+		var settings = new WeatherSettingsManager(Path.Combine(Path.GetTempPath(), $"weather-test-explorer-{Guid.NewGuid()}.json"));
+		var firstForecast = new TaskCompletionSource<ForecastData?>(TaskCreationOptions.RunContinuationsAsynchronously);
+		var secondForecast = new TaskCompletionSource<ForecastData?>(TaskCreationOptions.RunContinuationsAsynchronously);
+		var weatherService = new DeferredForecastWeatherService(firstForecast, secondForecast);
+		using var page = new ForecastExplorerPage(Location, weatherService, settings);
+
+		var oldLoad = page.LoadAsync();
+		settings.Settings.Update("""{"weather.TemperatureUnit":"fahrenheit"}""");
+		settings.RaiseSettingsChanged();
+
+		await WaitForAsync(() => weatherService.TemperatureUnitAt(1) is not null);
+		Assert.AreEqual("celsius", weatherService.TemperatureUnitAt(0));
+		Assert.AreEqual("fahrenheit", weatherService.TemperatureUnitAt(1));
+
+		secondForecast.SetResult(CreateForecast(30, 20));
+		await WaitForAsync(() => page.GetItems()[0].Details?.Body?.Contains("30°F", StringComparison.Ordinal) == true);
+
+		firstForecast.SetResult(CreateForecast(10, 0));
+		await oldLoad;
+
+		Assert.IsTrue(page.GetItems()[0].Details?.Body?.Contains("30°F", StringComparison.Ordinal) == true);
+	}
+
+	[TestMethod]
+	public void PrecipitationProbability_UsesPlaceholderForMissingAndPreservesZero()
+	{
+		Assert.AreEqual("--", WeatherFormatter.PrecipitationProbability(null));
+		Assert.AreEqual("0%", WeatherFormatter.PrecipitationProbability(0));
+	}
+
+	[TestMethod]
 	public void FlyoutView_DefaultsToOverviewAndSavesTheChoice()
 	{
 		var path = Path.Combine(Path.GetTempPath(), $"weather-test-flyout-{Guid.NewGuid()}.json");
@@ -164,6 +198,26 @@ public partial class FlyoutViewTests
 		{
 			File.Delete(path);
 		}
+	}
+
+	[TestMethod]
+	public void FlyoutView_FailedSaveRestoresPreviousChoice()
+	{
+		var path = Path.Combine(Path.GetTempPath(), $"weather-test-missing-{Guid.NewGuid()}", "settings.json");
+		var settings = new WeatherSettingsManager(path);
+
+		var saveFailed = false;
+		try
+		{
+			settings.SetFlyoutView(DockFlyoutView.Daylight);
+		}
+		catch (Exception)
+		{
+			saveFailed = true;
+		}
+
+		Assert.IsTrue(saveFailed);
+		Assert.AreEqual(DockFlyoutView.Overview, settings.FlyoutView);
 	}
 
 	[TestMethod]
@@ -220,6 +274,79 @@ public partial class FlyoutViewTests
 		};
 
 		return FlyoutSnapshot.Create(Location, weather, forecast, hourly, "fahrenheit", "mph", false, utcNow);
+	}
+
+	private static ForecastData CreateForecast(double high, double low)
+	{
+		var today = DateTime.UtcNow.Date;
+		return new ForecastData
+		{
+			UtcOffsetSeconds = 0,
+			Daily = new DailyForecast
+			{
+				Time = [today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)],
+				WeatherCode = [0],
+				TemperatureMax = [high],
+				TemperatureMin = [low],
+			},
+		};
+	}
+
+	private static async Task WaitForAsync(Func<bool> condition)
+	{
+		for (var i = 0; i < 200; i++)
+		{
+			if (condition())
+			{
+				return;
+			}
+
+			await Task.Delay(10);
+		}
+
+		Assert.Fail("The expected asynchronous operation did not complete.");
+	}
+
+	private sealed class DeferredForecastWeatherService(
+		TaskCompletionSource<ForecastData?> firstForecast,
+		TaskCompletionSource<ForecastData?> secondForecast) : IWeatherService
+	{
+		private readonly string?[] _temperatureUnits = new string?[2];
+		private int _forecastRequestCount;
+
+		public string? TemperatureUnitAt(int index) => Volatile.Read(ref _temperatureUnits[index]);
+
+		public Task<WeatherData?> GetCurrentWeatherAsync(
+			double latitude,
+			double longitude,
+			string temperatureUnit = "celsius",
+			string windSpeedUnit = "kmh",
+			CancellationToken ct = default)
+			=> Task.FromResult<WeatherData?>(null);
+
+		public Task<ForecastData?> GetForecastAsync(
+			double latitude,
+			double longitude,
+			string temperatureUnit = "celsius",
+			CancellationToken ct = default)
+		{
+			var index = Interlocked.Increment(ref _forecastRequestCount) - 1;
+			Volatile.Write(ref _temperatureUnits[index], temperatureUnit);
+			return index switch
+			{
+				0 => firstForecast.Task,
+				1 => secondForecast.Task,
+				_ => throw new InvalidOperationException("Unexpected forecast request."),
+			};
+		}
+
+		public Task<HourlyForecastData?> GetHourlyForecastAsync(
+			double latitude,
+			double longitude,
+			string temperatureUnit = "celsius",
+			string windSpeedUnit = "kmh",
+			CancellationToken ct = default)
+			=> Task.FromResult<HourlyForecastData?>(null);
 	}
 
 	[GeneratedRegex(@"\$\{([A-Za-z0-9]+)\}")]

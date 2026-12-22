@@ -28,6 +28,11 @@ internal sealed partial class ForecastExplorerPage : ListPage, IDisposable
 	private WeatherData? _weather;
 	private ForecastData? _forecast;
 	private DateTime _itemsDate;
+	private string? _requestedTemperatureUnit;
+	private string? _requestedWindSpeedUnit;
+	private string? _weatherTemperatureUnit;
+	private string? _weatherWindSpeedUnit;
+	private long _loadGeneration;
 	private int _loadStarted;
 
 	public ForecastExplorerPage(GeocodingResult location, IWeatherService weatherService, WeatherSettingsManager settings)
@@ -41,6 +46,7 @@ internal sealed partial class ForecastExplorerPage : ListPage, IDisposable
 		Title = location.DisplayName;
 		Icon = Icons.WeatherIcon;
 		ShowDetails = true;
+		_settings.Settings.SettingsChanged += OnSettingsChanged;
 	}
 
 	public override IListItem[] GetItems()
@@ -78,25 +84,44 @@ internal sealed partial class ForecastExplorerPage : ListPage, IDisposable
 	{
 		Interlocked.Exchange(ref _loadStarted, 1);
 
+		long generation;
+		string temperatureUnit;
+		string windSpeedUnit;
+		lock (_sync)
+		{
+			generation = ++_loadGeneration;
+			temperatureUnit = _settings.TemperatureUnit;
+			windSpeedUnit = _settings.WindSpeedUnit;
+			_requestedTemperatureUnit = temperatureUnit;
+			_requestedWindSpeedUnit = windSpeedUnit;
+		}
+
 		try
 		{
 			var weather = await _weatherService.GetCurrentWeatherAsync(
 				_location.Latitude,
 				_location.Longitude,
-				_settings.TemperatureUnit,
-				_settings.WindSpeedUnit,
+				temperatureUnit,
+				windSpeedUnit,
 				_cts.Token).ConfigureAwait(false);
 
 			var forecast = await _weatherService.GetForecastAsync(
 				_location.Latitude,
 				_location.Longitude,
-				_settings.TemperatureUnit,
+				temperatureUnit,
 				_cts.Token).ConfigureAwait(false);
 
 			lock (_sync)
 			{
+				if (generation != _loadGeneration)
+				{
+					return;
+				}
+
 				_weather = weather;
 				_forecast = forecast;
+				_weatherTemperatureUnit = temperatureUnit;
+				_weatherWindSpeedUnit = windSpeedUnit;
 				SetItems(CreateSnapshot(weather, forecast));
 			}
 		}
@@ -106,14 +131,19 @@ internal sealed partial class ForecastExplorerPage : ListPage, IDisposable
 		}
 		catch (Exception ex)
 		{
+			lock (_sync)
+			{
+				if (generation != _loadGeneration)
+				{
+					return;
+				}
+
+				_items = [new ListItem(new NoOpCommand()) { Title = Resources.unavailable, Icon = Icons.WeatherIcon }];
+			}
+
 			WeatherLogger.LogToHost(
 				MessageState.Error,
 				$"Forecast explorer load error: {ex.Message}");
-
-			lock (_sync)
-			{
-				_items = [new ListItem(new NoOpCommand()) { Title = Resources.unavailable, Icon = Icons.WeatherIcon }];
-			}
 		}
 
 		RaiseItemsChanged();
@@ -125,10 +155,24 @@ internal sealed partial class ForecastExplorerPage : ListPage, IDisposable
 			weather,
 			forecast,
 			null,
-			_settings.TemperatureUnit,
-			_settings.WindSpeedUnit,
+			_weatherTemperatureUnit ?? _settings.TemperatureUnit,
+			_weatherWindSpeedUnit ?? _settings.WindSpeedUnit,
 			_settings.Use24HourClock,
 			DateTime.UtcNow);
+
+	private void OnSettingsChanged(object sender, Settings args)
+	{
+		lock (_sync)
+		{
+			if (_requestedTemperatureUnit == _settings.TemperatureUnit &&
+				_requestedWindSpeedUnit == _settings.WindSpeedUnit)
+			{
+				return;
+			}
+		}
+
+		_ = LoadAsync();
+	}
 
 	private void SetItems(FlyoutSnapshot snapshot)
 	{
@@ -208,6 +252,12 @@ internal sealed partial class ForecastExplorerPage : ListPage, IDisposable
 
 	public void Dispose()
 	{
+		_settings.Settings.SettingsChanged -= OnSettingsChanged;
+		lock (_sync)
+		{
+			_loadGeneration++;
+		}
+
 		_cts.Cancel();
 		_cts.Dispose();
 	}

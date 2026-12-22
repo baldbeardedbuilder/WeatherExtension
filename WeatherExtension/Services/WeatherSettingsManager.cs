@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using BaldBeardedBuilder.WeatherExtension;
 using Microsoft.CmdPal.Ext.Weather.Models;
 using Microsoft.CommandPalette.Extensions;
@@ -108,9 +109,32 @@ public sealed class WeatherSettingsManager : JsonSettingsManager
 
     internal void SetFlyoutView(DockFlyoutView view)
     {
-        _flyoutView.Value = DockFlyoutViews.ToSettingValue(view);
-        SaveSettings();
+        var previousValue = _flyoutView.Value;
+        var newValue = DockFlyoutViews.ToSettingValue(view);
+        _flyoutView.Value = newValue;
+
+        try
+        {
+            SaveSettings();
+            VerifyFlyoutViewWasSaved(newValue);
+        }
+        catch
+        {
+            _flyoutView.Value = previousValue;
+            throw;
+        }
+
         RaiseSettingsChanged();
+    }
+
+    private void VerifyFlyoutViewWasSaved(string expectedValue)
+    {
+        using var document = JsonDocument.Parse(File.ReadAllText(FilePath));
+        if (!document.RootElement.TryGetProperty(Namespaced(nameof(FlyoutView)), out var savedValue) ||
+            savedValue.GetString() != expectedValue)
+        {
+            throw new IOException("The selected flyout view was not saved.");
+        }
     }
 
     public WeatherSettingsManager()

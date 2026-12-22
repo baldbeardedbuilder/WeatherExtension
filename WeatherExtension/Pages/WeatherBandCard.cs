@@ -30,6 +30,9 @@ internal sealed partial class WeatherBandCard : ContentPage, IDisposable
 	private WeatherData? _weather;
 	private ForecastData? _forecast;
 	private HourlyForecastData? _hourly;
+	private string? _weatherTemperatureUnit;
+	private string? _weatherWindSpeedUnit;
+	private long _loadGeneration;
 	private string? _messageTitle = Resources.loading;
 	private string? _message = Resources.loading_data;
 
@@ -78,6 +81,16 @@ internal sealed partial class WeatherBandCard : ContentPage, IDisposable
 
 	internal async Task LoadWeatherDataAsync()
 	{
+		long generation;
+		string temperatureUnit;
+		string windSpeedUnit;
+		lock (_sync)
+		{
+			generation = ++_loadGeneration;
+			temperatureUnit = _settings.TemperatureUnit;
+			windSpeedUnit = _settings.WindSpeedUnit;
+		}
+
 		try
 		{
 			GeocodingResult location;
@@ -91,7 +104,7 @@ internal sealed partial class WeatherBandCard : ContentPage, IDisposable
 				var favorites = _favoritesManager.GetFavorites();
 				if (favorites.Count == 0)
 				{
-					ShowMessage(Resources.plugin_name, Resources.no_favorites_hint);
+					ShowMessage(generation, Resources.plugin_name, Resources.no_favorites_hint);
 					return;
 				}
 
@@ -99,36 +112,43 @@ internal sealed partial class WeatherBandCard : ContentPage, IDisposable
 			}
 			else
 			{
-				ShowMessage(Resources.plugin_name, Resources.location_not_found);
+				ShowMessage(generation, Resources.plugin_name, Resources.location_not_found);
 				return;
 			}
 
 			var weather = await _weatherService.GetCurrentWeatherAsync(
 				location.Latitude,
 				location.Longitude,
-				_settings.TemperatureUnit,
-				_settings.WindSpeedUnit,
+				temperatureUnit,
+				windSpeedUnit,
 				_cts.Token);
 
 			var forecast = await _weatherService.GetForecastAsync(
 				location.Latitude,
 				location.Longitude,
-				_settings.TemperatureUnit,
+				temperatureUnit,
 				_cts.Token);
 
 			var hourly = await _weatherService.GetHourlyForecastAsync(
 				location.Latitude,
 				location.Longitude,
-				_settings.TemperatureUnit,
-				_settings.WindSpeedUnit,
+				temperatureUnit,
+				windSpeedUnit,
 				_cts.Token);
 
 			lock (_sync)
 			{
+				if (generation != _loadGeneration)
+				{
+					return;
+				}
+
 				_location = location;
 				_weather = weather;
 				_forecast = forecast;
 				_hourly = hourly;
+				_weatherTemperatureUnit = temperatureUnit;
+				_weatherWindSpeedUnit = windSpeedUnit;
 				_messageTitle = null;
 				_message = null;
 			}
@@ -138,13 +158,25 @@ internal sealed partial class WeatherBandCard : ContentPage, IDisposable
 				RaiseItemsChanged();
 			}
 		}
+		catch (OperationCanceledException)
+		{
+			return;
+		}
 		catch (Exception ex)
 		{
+			lock (_sync)
+			{
+				if (generation != _loadGeneration)
+				{
+					return;
+				}
+			}
+
 			WeatherLogger.LogToHost(
 				MessageState.Error,
 				$"Content page weather load error: {ex.Message}");
 
-			ShowMessage(_fixedLocation?.DisplayName ?? Resources.plugin_name, Resources.unavailable);
+			ShowMessage(generation, _fixedLocation?.DisplayName ?? Resources.plugin_name, Resources.unavailable);
 		}
 	}
 
@@ -166,17 +198,22 @@ internal sealed partial class WeatherBandCard : ContentPage, IDisposable
 				_weather,
 				_forecast,
 				_hourly,
-				_settings.TemperatureUnit,
-				_settings.WindSpeedUnit,
+				_weatherTemperatureUnit ?? _settings.TemperatureUnit,
+				_weatherWindSpeedUnit ?? _settings.WindSpeedUnit,
 				_settings.Use24HourClock,
 				utcNow);
 		}
 	}
 
-	private void ShowMessage(string title, string message)
+	private void ShowMessage(long generation, string title, string message)
 	{
 		lock (_sync)
 		{
+			if (generation != _loadGeneration)
+			{
+				return;
+			}
+
 			_messageTitle = title;
 			_message = message;
 		}
@@ -260,6 +297,11 @@ internal sealed partial class WeatherBandCard : ContentPage, IDisposable
 
 	public void Dispose()
 	{
+		lock (_sync)
+		{
+			_loadGeneration++;
+		}
+
 		_settings.Settings.SettingsChanged -= OnSettingsChanged;
 		if (_favoritesManager != null)
 		{
