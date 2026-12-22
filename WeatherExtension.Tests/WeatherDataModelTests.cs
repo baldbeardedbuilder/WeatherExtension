@@ -440,7 +440,7 @@ public class WeatherDataModelTests
     {
         var json = "this is not valid json {{{";
 
-        Assert.ThrowsException<JsonException>(() =>
+        AssertThrowsJsonException(() =>
             JsonSerializer.Deserialize<WeatherData>(json, WeatherJsonContext.Default.WeatherData));
     }
 
@@ -449,7 +449,7 @@ public class WeatherDataModelTests
     {
         var json = string.Empty;
 
-        Assert.ThrowsException<JsonException>(() =>
+        AssertThrowsJsonException(() =>
             JsonSerializer.Deserialize<WeatherData>(json, WeatherJsonContext.Default.WeatherData));
     }
 
@@ -478,7 +478,22 @@ public class WeatherDataModelTests
     {
         var json = "invalid json structure ]]]";
 
-        Assert.ThrowsException<JsonException>(() =>
+        AssertThrowsJsonException(() =>
             JsonSerializer.Deserialize<ForecastData>(json, WeatherJsonContext.Default.ForecastData));
+    }
+
+    private static void AssertThrowsJsonException(Action deserialize)
+    {
+        try
+        {
+            deserialize();
+        }
+        catch (JsonException exception)
+        {
+            Assert.AreEqual(typeof(JsonException), exception.GetType());
+            return;
+        }
+
+        Assert.Fail("Expected a JsonException.");
     }
 }
