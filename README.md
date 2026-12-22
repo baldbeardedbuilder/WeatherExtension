@@ -44,9 +44,31 @@ forecasts right from your desktop.
 
 <img width="1209" height="739" alt="image" src="https://github.com/user-attachments/assets/4bc5ca9f-9aa3-47d0-91c5-24e4ef04f31e" />
 
-### Dock Band Card
+### Dock Bands
 
-<img width="1112" height="669" alt="image" src="https://github.com/user-attachments/assets/57d4aba6-f788-4a79-b730-82ece6be2148" />
+#### Overview
+
+<img width="554" height="426" alt="image" src="https://github.com/user-attachments/assets/f01c59fd-be9a-4fe4-a216-ab066245ca51" />
+
+#### Glance
+
+<img width="546" height="311" alt="image" src="https://github.com/user-attachments/assets/22e43149-d121-4ffb-ab05-51aaf1241d23" />
+
+#### Next Few Hours
+
+<img width="536" height="438" alt="image" src="https://github.com/user-attachments/assets/ea743716-dc7e-4938-851a-2144ba379b63" />
+
+#### Daily Outlook
+
+<img width="539" height="455" alt="image" src="https://github.com/user-attachments/assets/3eebacd3-303e-4c61-9701-046b6972b03a" />
+
+#### Daylight
+
+<img width="544" height="510" alt="image" src="https://github.com/user-attachments/assets/47d10822-c914-4b2d-acf5-d8c30801bd1e" />
+
+#### Forecast Explorer
+
+<img width="802" height="584" alt="image" src="https://github.com/user-attachments/assets/83ac1dd3-3c95-4ab0-9533-1ffc6f27ca69" />
 
 ### Hourly Forecast
 
