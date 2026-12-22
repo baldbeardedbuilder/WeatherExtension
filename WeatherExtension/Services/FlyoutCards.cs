@@ -41,6 +41,7 @@ internal static class FlyoutCards
 	private const string VerticalCenter = ",\"verticalContentAlignment\":\"center\"";
 	private const string Emphasis = ",\"style\":\"emphasis\"";
 	private const string Separator = ",\"separator\":true,\"spacing\":\"medium\"";
+	private const string LargeSeparator = ",\"separator\":true,\"spacing\":\"large\"";
 
 	public static (string Template, string Data) Build(DockFlyoutView view, FlyoutSnapshot snapshot) => view switch
 	{
@@ -57,12 +58,12 @@ internal static class FlyoutCards
 	internal static string OverviewTemplate { get; } = Card(
 		Header("highLow"),
 		ColumnSet(
-			SmallSpacing,
+			MediumSpacing,
 			Column("\"auto\"", Text("icon", ExtraLarge), VerticalCenter),
 			Column("\"auto\"", Text("temp", ExtraLarge + Light), VerticalCenter),
 			Column("\"stretch\"", Text("condition", Bold + Wrap) + "," + Text("details", Subtle + Small + Wrap + NoSpacing), VerticalCenter)),
 		ColumnSet(
-			Separator,
+			LargeSeparator,
 			Column("\"stretch\"", Text("hoursLabel", Subtle + Small) + "," + Tiles("h", OverviewHours, "Precip", Accent)),
 			Column("\"stretch\"", Text("daysLabel", Subtle + Small) + "," + Tiles("d", OverviewDays, "Low", Subtle), MediumSpacing)));
 
@@ -81,11 +82,11 @@ internal static class FlyoutCards
 	internal static string NextHoursTemplate { get; } = Card(
 		Header("highLow"),
 		ColumnSet(
-			SmallSpacing,
+			MediumSpacing,
 			Column("\"auto\"", Text("temp", ExtraLarge + Light), VerticalCenter),
 			Column("\"stretch\"", Text("condition", Bold + Wrap) + "," + Text("details", Subtle + Small + Wrap + NoSpacing), VerticalCenter),
 			Column("\"auto\"", Text("icon", ExtraLarge), VerticalCenter)),
-		Container(Separator, Tiles("h", NextHoursCount, "Precip", Accent)),
+		Container(LargeSeparator, Tiles("h", NextHoursCount, "Precip", Accent)),
 		Text("footer", Subtle + Small + Wrap + MediumSpacing));
 
 	internal static string DailyOutlookTemplate { get; } = Card(
@@ -112,11 +113,11 @@ internal static class FlyoutCards
 			Column("\"stretch\"", Text("location", Large + Bold + Wrap)),
 			Column("\"auto\"", Text("date", Subtle + Small), VerticalCenter)),
 		ColumnSet(
-			SmallSpacing,
+			MediumSpacing,
 			Column("\"auto\"", Text("icon", Large), VerticalCenter),
 			Column("\"auto\"", Text("temp", ExtraLarge + Light), VerticalCenter),
 			Column("\"stretch\"", Text("condition", Subtle + Right + Wrap), VerticalCenter)),
-		"{\"type\":\"Container\",\"separator\":true,\"spacing\":\"medium\",\"minHeight\":\"170px\","
+		"{\"type\":\"Container\"" + LargeSeparator + ",\"minHeight\":\"170px\","
 			+ "\"verticalContentAlignment\":\"bottom\","
 			+ "\"backgroundImage\":{\"url\":\"${arc}\",\"fillMode\":\"cover\",\"horizontalAlignment\":\"center\",\"verticalAlignment\":\"bottom\"},"
 			+ "\"items\":[" + Text("countdown", ExtraLarge + Light + Center) + "," + Text("countdownLabel", Small + Subtle + Center + NoSpacing)

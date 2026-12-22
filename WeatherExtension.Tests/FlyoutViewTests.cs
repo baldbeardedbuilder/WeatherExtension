@@ -72,6 +72,24 @@ public partial class FlyoutViewTests
 	}
 
 	[TestMethod]
+	public void CurrentConditions_HasMoreSpaceBetweenAdjacentSections()
+	{
+		var snapshot = CreateSnapshot(UtcNoonCentral);
+		var views = new[] { DockFlyoutView.Overview, DockFlyoutView.NextHours, DockFlyoutView.Daylight };
+
+		foreach (var view in views)
+		{
+			var (template, _) = FlyoutCards.Build(view, snapshot);
+			using var json = JsonDocument.Parse(template);
+			var body = json.RootElement.GetProperty("body");
+
+			Assert.AreEqual("medium", body[1].GetProperty("spacing").GetString(), $"{view}: spacing above current conditions");
+			Assert.AreEqual("large", body[2].GetProperty("spacing").GetString(), $"{view}: spacing below current conditions");
+			Assert.IsTrue(body[2].GetProperty("separator").GetBoolean(), $"{view}: separator below current conditions");
+		}
+	}
+
+	[TestMethod]
 	public void CardData_EscapesTheLocationName()
 	{
 		var (_, data) = FlyoutCards.Build(DockFlyoutView.Overview, CreateSnapshot(UtcNoonCentral));
