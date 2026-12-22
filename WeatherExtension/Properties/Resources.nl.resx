@@ -136,4 +136,36 @@ Het ZIP-bestand wordt op uw bureaublad opgeslagen.</value></data>
   <data name="pin_to_dock_command_name" xml:space="preserve"><value>Vastmaken aan Dock</value></data>
   <data name="unpin_from_dock_command_name" xml:space="preserve"><value>Losmaken van Dock</value></data>
   <data name="dock_pinned_tag" xml:space="preserve"><value>Vastgemaakt</value></data>
+  <data name="flyout_view_title" xml:space="preserve"><value>Dock-flyoutweergave</value></data>
+  <data name="flyout_view_description" xml:space="preserve"><value>Kies wat je ziet als je een vastgemaakte weerband opent</value></data>
+  <data name="flyout_view_overview" xml:space="preserve"><value>Overzicht</value></data>
+  <data name="flyout_view_overview_description" xml:space="preserve"><value>Huidige omstandigheden met de komende uren en dagen</value></data>
+  <data name="flyout_view_glance" xml:space="preserve"><value>Snel overzicht</value></data>
+  <data name="flyout_view_glance_description" xml:space="preserve"><value>Alleen de huidige omstandigheden</value></data>
+  <data name="flyout_view_next_hours" xml:space="preserve"><value>Komende uren</value></data>
+  <data name="flyout_view_next_hours_description" xml:space="preserve"><value>Zes uur aan temperaturen en regenkansen</value></data>
+  <data name="flyout_view_daily" xml:space="preserve"><value>Dagvooruitzicht</value></data>
+  <data name="flyout_view_daily_description" xml:space="preserve"><value>Vijf dagen met temperatuurbereiken en regenkansen</value></data>
+  <data name="flyout_view_daylight" xml:space="preserve"><value>Daglicht</value></data>
+  <data name="flyout_view_daylight_description" xml:space="preserve"><value>Zonsopgang, zonsondergang en hoeveel daglicht er nog is</value></data>
+  <data name="flyout_view_explorer" xml:space="preserve"><value>Verwachtingsverkenner</value></data>
+  <data name="flyout_view_explorer_description" xml:space="preserve"><value>Kies een dag om de details te zien. Werkt het best met een recente PowerToys.</value></data>
+  <data name="command_choose_flyout_view" xml:space="preserve"><value>Flyoutweergave kiezen</value></data>
+  <data name="flyout_view_current_tag" xml:space="preserve"><value>Geselecteerd</value></data>
+  <data name="flyout_view_changed" xml:space="preserve"><value>Je weerflyout toont nu {0}</value></data>
+  <data name="flyout_view_save_failed" xml:space="preserve"><value>Kan de flyoutweergave niet opslaan</value></data>
+  <data name="flyout_sunrise" xml:space="preserve"><value>Zonsopgang</value></data>
+  <data name="flyout_sunset" xml:space="preserve"><value>Zonsondergang</value></data>
+  <data name="flyout_sunrise_at" xml:space="preserve"><value>Zonsopgang om {0}</value></data>
+  <data name="flyout_sunset_at" xml:space="preserve"><value>Zonsondergang om {0}</value></data>
+  <data name="flyout_daily_legend" xml:space="preserve"><value>Regen · Laag / Hoog</value></data>
+  <data name="flyout_until_sunset" xml:space="preserve"><value>tot zonsondergang</value></data>
+  <data name="flyout_until_sunrise" xml:space="preserve"><value>tot zonsopgang</value></data>
+  <data name="flyout_total_daylight" xml:space="preserve"><value>Totaal daglicht</value></data>
+  <data name="flyout_longer_tomorrow" xml:space="preserve"><value>Morgen {0} langer</value></data>
+  <data name="flyout_shorter_tomorrow" xml:space="preserve"><value>Morgen {0} korter</value></data>
+  <data name="flyout_daylight_unavailable" xml:space="preserve"><value>Tijden voor zonsopgang en zonsondergang zijn niet beschikbaar</value></data>
+  <data name="flyout_duration_hours_minutes" xml:space="preserve"><value>{0} u {1:00} min</value></data>
+  <data name="flyout_duration_seconds" xml:space="preserve"><value>{0} s</value></data>
+  <data name="flyout_duration_minutes_seconds" xml:space="preserve"><value>{0} min {1:00} s</value></data>
 </root>

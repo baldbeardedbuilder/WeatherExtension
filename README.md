@@ -22,6 +22,18 @@ forecasts right from your desktop.
 - **Dock Bands** — Pin a location to the Command Palette dock with the "Pin to
   Dock" command for an at-a-glance weather card. Dock pinning is independent
   from Favorites, so you can favorite a location, dock it, or both.
+- **Dock Flyout Views**: Choose what opens when you click a pinned band:
+  - **Overview** (default): current conditions plus the next 3 hours and days
+  - **Glance**: just the current conditions
+  - **Next Few Hours**: six hours of temperatures and rain chances
+  - **Daily Outlook**: five days of temperature ranges and rain chances
+  - **Daylight**: sunrise, sunset, and how much daylight is left
+  - **Forecast Explorer**: a day list with a details pane (best with a recent
+    PowerToys, which widens the dock flyout for details)
+
+  Right-click a band and choose **Choose Flyout View**, or set **Dock Flyout
+  View** in settings. One choice applies to every pinned location, and times
+  use each location's own time zone.
 - **Postal Code Search** — Search by postal/ZIP code or city name
 - **Configurable Units** — Fahrenheit/Celsius, mph/km/h, and adjustable update
   intervals

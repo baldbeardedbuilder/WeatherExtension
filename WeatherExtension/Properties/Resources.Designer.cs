@@ -650,6 +650,38 @@ namespace Microsoft.CmdPal.Ext.Weather {
         public static string pin_to_dock_command_name { get { return ResourceManager.GetString("pin_to_dock_command_name", resourceCulture); } }
         public static string unpin_from_dock_command_name { get { return ResourceManager.GetString("unpin_from_dock_command_name", resourceCulture); } }
         public static string dock_pinned_tag { get { return ResourceManager.GetString("dock_pinned_tag", resourceCulture); } }
+        public static string flyout_view_title { get { return ResourceManager.GetString("flyout_view_title", resourceCulture); } }
+        public static string flyout_view_description { get { return ResourceManager.GetString("flyout_view_description", resourceCulture); } }
+        public static string flyout_view_overview { get { return ResourceManager.GetString("flyout_view_overview", resourceCulture); } }
+        public static string flyout_view_overview_description { get { return ResourceManager.GetString("flyout_view_overview_description", resourceCulture); } }
+        public static string flyout_view_glance { get { return ResourceManager.GetString("flyout_view_glance", resourceCulture); } }
+        public static string flyout_view_glance_description { get { return ResourceManager.GetString("flyout_view_glance_description", resourceCulture); } }
+        public static string flyout_view_next_hours { get { return ResourceManager.GetString("flyout_view_next_hours", resourceCulture); } }
+        public static string flyout_view_next_hours_description { get { return ResourceManager.GetString("flyout_view_next_hours_description", resourceCulture); } }
+        public static string flyout_view_daily { get { return ResourceManager.GetString("flyout_view_daily", resourceCulture); } }
+        public static string flyout_view_daily_description { get { return ResourceManager.GetString("flyout_view_daily_description", resourceCulture); } }
+        public static string flyout_view_daylight { get { return ResourceManager.GetString("flyout_view_daylight", resourceCulture); } }
+        public static string flyout_view_daylight_description { get { return ResourceManager.GetString("flyout_view_daylight_description", resourceCulture); } }
+        public static string flyout_view_explorer { get { return ResourceManager.GetString("flyout_view_explorer", resourceCulture); } }
+        public static string flyout_view_explorer_description { get { return ResourceManager.GetString("flyout_view_explorer_description", resourceCulture); } }
+        public static string command_choose_flyout_view { get { return ResourceManager.GetString("command_choose_flyout_view", resourceCulture); } }
+        public static string flyout_view_current_tag { get { return ResourceManager.GetString("flyout_view_current_tag", resourceCulture); } }
+        public static string flyout_view_changed { get { return ResourceManager.GetString("flyout_view_changed", resourceCulture); } }
+        public static string flyout_view_save_failed { get { return ResourceManager.GetString("flyout_view_save_failed", resourceCulture); } }
+        public static string flyout_sunrise { get { return ResourceManager.GetString("flyout_sunrise", resourceCulture); } }
+        public static string flyout_sunset { get { return ResourceManager.GetString("flyout_sunset", resourceCulture); } }
+        public static string flyout_sunrise_at { get { return ResourceManager.GetString("flyout_sunrise_at", resourceCulture); } }
+        public static string flyout_sunset_at { get { return ResourceManager.GetString("flyout_sunset_at", resourceCulture); } }
+        public static string flyout_daily_legend { get { return ResourceManager.GetString("flyout_daily_legend", resourceCulture); } }
+        public static string flyout_until_sunset { get { return ResourceManager.GetString("flyout_until_sunset", resourceCulture); } }
+        public static string flyout_until_sunrise { get { return ResourceManager.GetString("flyout_until_sunrise", resourceCulture); } }
+        public static string flyout_total_daylight { get { return ResourceManager.GetString("flyout_total_daylight", resourceCulture); } }
+        public static string flyout_longer_tomorrow { get { return ResourceManager.GetString("flyout_longer_tomorrow", resourceCulture); } }
+        public static string flyout_shorter_tomorrow { get { return ResourceManager.GetString("flyout_shorter_tomorrow", resourceCulture); } }
+        public static string flyout_daylight_unavailable { get { return ResourceManager.GetString("flyout_daylight_unavailable", resourceCulture); } }
+        public static string flyout_duration_hours_minutes { get { return ResourceManager.GetString("flyout_duration_hours_minutes", resourceCulture); } }
+        public static string flyout_duration_seconds { get { return ResourceManager.GetString("flyout_duration_seconds", resourceCulture); } }
+        public static string flyout_duration_minutes_seconds { get { return ResourceManager.GetString("flyout_duration_minutes_seconds", resourceCulture); } }
 
     }
 }

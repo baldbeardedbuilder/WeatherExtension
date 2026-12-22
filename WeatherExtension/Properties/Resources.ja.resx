@@ -136,4 +136,36 @@ ZIP ファイルはデスクトップに保存されます。</value></data>
   <data name="pin_to_dock_command_name" xml:space="preserve"><value>ドックにピン留め</value></data>
   <data name="unpin_from_dock_command_name" xml:space="preserve"><value>ドックからピン留めを外す</value></data>
   <data name="dock_pinned_tag" xml:space="preserve"><value>ドック</value></data>
+  <data name="flyout_view_title" xml:space="preserve"><value>ドック フライアウトの表示</value></data>
+  <data name="flyout_view_description" xml:space="preserve"><value>ピン留めした天気バンドを開いたときの表示を選びます</value></data>
+  <data name="flyout_view_overview" xml:space="preserve"><value>概要</value></data>
+  <data name="flyout_view_overview_description" xml:space="preserve"><value>現在の天気と今後数時間・数日</value></data>
+  <data name="flyout_view_glance" xml:space="preserve"><value>ひと目で</value></data>
+  <data name="flyout_view_glance_description" xml:space="preserve"><value>現在の天気のみ</value></data>
+  <data name="flyout_view_next_hours" xml:space="preserve"><value>今後数時間</value></data>
+  <data name="flyout_view_next_hours_description" xml:space="preserve"><value>6 時間分の気温と降水確率</value></data>
+  <data name="flyout_view_daily" xml:space="preserve"><value>日別の見通し</value></data>
+  <data name="flyout_view_daily_description" xml:space="preserve"><value>5 日間の気温の幅と降水確率</value></data>
+  <data name="flyout_view_daylight" xml:space="preserve"><value>日照</value></data>
+  <data name="flyout_view_daylight_description" xml:space="preserve"><value>日の出、日の入り、残りの日照時間</value></data>
+  <data name="flyout_view_explorer" xml:space="preserve"><value>予報エクスプローラー</value></data>
+  <data name="flyout_view_explorer_description" xml:space="preserve"><value>日を選ぶと詳細が表示されます。最新の PowerToys で最適に動作します。</value></data>
+  <data name="command_choose_flyout_view" xml:space="preserve"><value>フライアウトの表示を選択</value></data>
+  <data name="flyout_view_current_tag" xml:space="preserve"><value>選択中</value></data>
+  <data name="flyout_view_changed" xml:space="preserve"><value>天気フライアウトの表示を {0} にしました</value></data>
+  <data name="flyout_view_save_failed" xml:space="preserve"><value>フライアウトの表示を保存できませんでした</value></data>
+  <data name="flyout_sunrise" xml:space="preserve"><value>日の出</value></data>
+  <data name="flyout_sunset" xml:space="preserve"><value>日の入り</value></data>
+  <data name="flyout_sunrise_at" xml:space="preserve"><value>日の出 {0}</value></data>
+  <data name="flyout_sunset_at" xml:space="preserve"><value>日の入り {0}</value></data>
+  <data name="flyout_daily_legend" xml:space="preserve"><value>降水 · 最低 / 最高</value></data>
+  <data name="flyout_until_sunset" xml:space="preserve"><value>日の入りまで</value></data>
+  <data name="flyout_until_sunrise" xml:space="preserve"><value>日の出まで</value></data>
+  <data name="flyout_total_daylight" xml:space="preserve"><value>日照時間</value></data>
+  <data name="flyout_longer_tomorrow" xml:space="preserve"><value>明日は {0} 長くなります</value></data>
+  <data name="flyout_shorter_tomorrow" xml:space="preserve"><value>明日は {0} 短くなります</value></data>
+  <data name="flyout_daylight_unavailable" xml:space="preserve"><value>日の出と日の入りの時刻を取得できません</value></data>
+  <data name="flyout_duration_hours_minutes" xml:space="preserve"><value>{0}時間{1:00}分</value></data>
+  <data name="flyout_duration_seconds" xml:space="preserve"><value>{0}秒</value></data>
+  <data name="flyout_duration_minutes_seconds" xml:space="preserve"><value>{0}分{1:00}秒</value></data>
 </root>

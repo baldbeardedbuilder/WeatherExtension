@@ -168,19 +168,12 @@ public class HourlyForecastTests
     }
 
     // ---------------------------------------------------------------
-    // Test 5: Dock band card finds 3 future hours with 2-day data
+    // Test 5: Dock band card finds future hours with 2-day data
     // ---------------------------------------------------------------
 
     [TestMethod]
-    public void WeatherBandCard_BuildWeatherData_Finds3FutureHoursFromSpanningData()
+    public void FlyoutSnapshot_FindsFutureHoursFromSpanningData()
     {
-        var cardType = typeof(WeatherBandCard);
-        var card = RuntimeHelpers.GetUninitializedObject(cardType);
-
-        var settingsField = cardType.GetField("_settings", PrivateInstance);
-        Assert.IsNotNull(settingsField, "WeatherBandCard must have _settings field");
-        settingsField!.SetValue(card, _settingsManager);
-
         var location = new GeocodingResult
         {
             Name = "Seattle",
@@ -193,21 +186,22 @@ public class HourlyForecastTests
         var now = DateTime.Now;
         var hourlyData = BuildHourlyForecastData(now.AddHours(1), 48);
 
-        var buildMethod = cardType.GetMethod("BuildWeatherData", PrivateInstance);
-        Assert.IsNotNull(buildMethod,
-            "WeatherBandCard must have BuildWeatherData method");
+        var snapshot = FlyoutSnapshot.Create(
+            location,
+            null,
+            null,
+            hourlyData,
+            _settingsManager!.TemperatureUnit,
+            _settingsManager.WindSpeedUnit,
+            _settingsManager.Use24HourClock,
+            DateTime.UtcNow);
 
-        var json = (string)buildMethod!.Invoke(card, [location, null, null, hourlyData])!;
-        Assert.IsNotNull(json);
-
-        // All three hourly slots should have real values, not "--" placeholders.
-        // With forecast_days=2 the band always finds ≥3 future hours.
-        Assert.IsFalse(json.Contains("\"hour1Time\": \"--\""),
-            "hour1Time should not be a placeholder when 2-day data is available");
-        Assert.IsFalse(json.Contains("\"hour2Time\": \"--\""),
-            "hour2Time should not be a placeholder when 2-day data is available");
-        Assert.IsFalse(json.Contains("\"hour3Time\": \"--\""),
-            "hour3Time should not be a placeholder when 2-day data is available");
+        // With forecast_days=2 the flyout always finds every hour it shows,
+        // even late in the evening.
+        Assert.AreEqual(FlyoutSnapshot.MaxHours, snapshot.Hours.Count,
+            "The flyout should find six future hours when 2-day data is available");
+        Assert.IsTrue(snapshot.Hours.All(h => h.Time > snapshot.Now),
+            "Every hour in the flyout should be in the future");
     }
 
     // ---------------------------------------------------------------

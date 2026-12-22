@@ -19,6 +19,9 @@ public sealed class WeatherData
 
     [JsonPropertyName("timezone")]
     public string? Timezone { get; set; }
+
+    [JsonPropertyName("utc_offset_seconds")]
+    public int? UtcOffsetSeconds { get; set; }
 }
 
 #pragma warning disable SA1402 // File may only contain a single type

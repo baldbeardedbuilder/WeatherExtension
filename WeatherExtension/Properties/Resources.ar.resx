@@ -136,4 +136,36 @@
   <data name="pin_to_dock_command_name" xml:space="preserve"><value>تثبيت في الإرساء</value></data>
   <data name="unpin_from_dock_command_name" xml:space="preserve"><value>إلغاء التثبيت من الإرساء</value></data>
   <data name="dock_pinned_tag" xml:space="preserve"><value>مثبّت</value></data>
+  <data name="flyout_view_title" xml:space="preserve"><value>عرض اللوحة المنبثقة للشريط</value></data>
+  <data name="flyout_view_description" xml:space="preserve"><value>اختر ما تراه عند فتح شريط الطقس المثبت</value></data>
+  <data name="flyout_view_overview" xml:space="preserve"><value>نظرة عامة</value></data>
+  <data name="flyout_view_overview_description" xml:space="preserve"><value>الأحوال الحالية مع الساعات والأيام القادمة</value></data>
+  <data name="flyout_view_glance" xml:space="preserve"><value>لمحة سريعة</value></data>
+  <data name="flyout_view_glance_description" xml:space="preserve"><value>الأحوال الحالية فقط</value></data>
+  <data name="flyout_view_next_hours" xml:space="preserve"><value>الساعات القادمة</value></data>
+  <data name="flyout_view_next_hours_description" xml:space="preserve"><value>درجات الحرارة واحتمالات المطر لست ساعات</value></data>
+  <data name="flyout_view_daily" xml:space="preserve"><value>التوقعات اليومية</value></data>
+  <data name="flyout_view_daily_description" xml:space="preserve"><value>نطاقات الحرارة واحتمالات المطر لخمسة أيام</value></data>
+  <data name="flyout_view_daylight" xml:space="preserve"><value>ضوء النهار</value></data>
+  <data name="flyout_view_daylight_description" xml:space="preserve"><value>الشروق والغروب وما تبقى من ضوء النهار</value></data>
+  <data name="flyout_view_explorer" xml:space="preserve"><value>مستكشف التوقعات</value></data>
+  <data name="flyout_view_explorer_description" xml:space="preserve"><value>اختر يومًا لرؤية تفاصيله. يعمل بشكل أفضل مع إصدار حديث من PowerToys.</value></data>
+  <data name="command_choose_flyout_view" xml:space="preserve"><value>اختيار عرض اللوحة</value></data>
+  <data name="flyout_view_current_tag" xml:space="preserve"><value>محدد</value></data>
+  <data name="flyout_view_changed" xml:space="preserve"><value>تعرض لوحة الطقس الآن {0}</value></data>
+  <data name="flyout_view_save_failed" xml:space="preserve"><value>تعذر حفظ عرض اللوحة</value></data>
+  <data name="flyout_sunrise" xml:space="preserve"><value>الشروق</value></data>
+  <data name="flyout_sunset" xml:space="preserve"><value>الغروب</value></data>
+  <data name="flyout_sunrise_at" xml:space="preserve"><value>الشروق في {0}</value></data>
+  <data name="flyout_sunset_at" xml:space="preserve"><value>الغروب في {0}</value></data>
+  <data name="flyout_daily_legend" xml:space="preserve"><value>المطر · الصغرى / العظمى</value></data>
+  <data name="flyout_until_sunset" xml:space="preserve"><value>حتى الغروب</value></data>
+  <data name="flyout_until_sunrise" xml:space="preserve"><value>حتى الشروق</value></data>
+  <data name="flyout_total_daylight" xml:space="preserve"><value>إجمالي ضوء النهار</value></data>
+  <data name="flyout_longer_tomorrow" xml:space="preserve"><value>أطول غدًا بمقدار {0}</value></data>
+  <data name="flyout_shorter_tomorrow" xml:space="preserve"><value>أقصر غدًا بمقدار {0}</value></data>
+  <data name="flyout_daylight_unavailable" xml:space="preserve"><value>أوقات الشروق والغروب غير متاحة</value></data>
+  <data name="flyout_duration_hours_minutes" xml:space="preserve"><value>{0} س {1:00} د</value></data>
+  <data name="flyout_duration_seconds" xml:space="preserve"><value>{0} ث</value></data>
+  <data name="flyout_duration_minutes_seconds" xml:space="preserve"><value>{0} د {1:00} ث</value></data>
 </root>

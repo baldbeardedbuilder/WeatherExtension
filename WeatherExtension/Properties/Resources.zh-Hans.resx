@@ -136,4 +136,36 @@ ZIP 文件将保存到您的桌面。</value></data>
   <data name="pin_to_dock_command_name" xml:space="preserve"><value>固定到 Dock</value></data>
   <data name="unpin_from_dock_command_name" xml:space="preserve"><value>从 Dock 取消固定</value></data>
   <data name="dock_pinned_tag" xml:space="preserve"><value>已固定</value></data>
+  <data name="flyout_view_title" xml:space="preserve"><value>停靠栏浮出视图</value></data>
+  <data name="flyout_view_description" xml:space="preserve"><value>选择打开已固定的天气栏时显示的内容</value></data>
+  <data name="flyout_view_overview" xml:space="preserve"><value>概览</value></data>
+  <data name="flyout_view_overview_description" xml:space="preserve"><value>当前天气以及接下来几小时和几天</value></data>
+  <data name="flyout_view_glance" xml:space="preserve"><value>一览</value></data>
+  <data name="flyout_view_glance_description" xml:space="preserve"><value>仅当前天气</value></data>
+  <data name="flyout_view_next_hours" xml:space="preserve"><value>未来几小时</value></data>
+  <data name="flyout_view_next_hours_description" xml:space="preserve"><value>六小时的气温和降水概率</value></data>
+  <data name="flyout_view_daily" xml:space="preserve"><value>每日展望</value></data>
+  <data name="flyout_view_daily_description" xml:space="preserve"><value>五天的气温范围和降水概率</value></data>
+  <data name="flyout_view_daylight" xml:space="preserve"><value>日照</value></data>
+  <data name="flyout_view_daylight_description" xml:space="preserve"><value>日出、日落以及剩余日照</value></data>
+  <data name="flyout_view_explorer" xml:space="preserve"><value>预报浏览器</value></data>
+  <data name="flyout_view_explorer_description" xml:space="preserve"><value>选择一天查看详细信息。在较新的 PowerToys 中效果最佳。</value></data>
+  <data name="command_choose_flyout_view" xml:space="preserve"><value>选择浮出视图</value></data>
+  <data name="flyout_view_current_tag" xml:space="preserve"><value>已选择</value></data>
+  <data name="flyout_view_changed" xml:space="preserve"><value>天气浮出窗口现在显示 {0}</value></data>
+  <data name="flyout_view_save_failed" xml:space="preserve"><value>无法保存浮出视图</value></data>
+  <data name="flyout_sunrise" xml:space="preserve"><value>日出</value></data>
+  <data name="flyout_sunset" xml:space="preserve"><value>日落</value></data>
+  <data name="flyout_sunrise_at" xml:space="preserve"><value>日出时间 {0}</value></data>
+  <data name="flyout_sunset_at" xml:space="preserve"><value>日落时间 {0}</value></data>
+  <data name="flyout_daily_legend" xml:space="preserve"><value>降水 · 最低 / 最高</value></data>
+  <data name="flyout_until_sunset" xml:space="preserve"><value>距日落</value></data>
+  <data name="flyout_until_sunrise" xml:space="preserve"><value>距日出</value></data>
+  <data name="flyout_total_daylight" xml:space="preserve"><value>总日照时长</value></data>
+  <data name="flyout_longer_tomorrow" xml:space="preserve"><value>明天长 {0}</value></data>
+  <data name="flyout_shorter_tomorrow" xml:space="preserve"><value>明天短 {0}</value></data>
+  <data name="flyout_daylight_unavailable" xml:space="preserve"><value>无法获取日出和日落时间</value></data>
+  <data name="flyout_duration_hours_minutes" xml:space="preserve"><value>{0}小时{1:00}分</value></data>
+  <data name="flyout_duration_seconds" xml:space="preserve"><value>{0}秒</value></data>
+  <data name="flyout_duration_minutes_seconds" xml:space="preserve"><value>{0}分{1:00}秒</value></data>
 </root>

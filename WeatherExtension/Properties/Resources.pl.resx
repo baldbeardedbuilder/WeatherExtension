@@ -136,4 +136,36 @@ Plik ZIP zostanie zapisany na pulpicie.</value></data>
   <data name="pin_to_dock_command_name" xml:space="preserve"><value>Przypnij do Docka</value></data>
   <data name="unpin_from_dock_command_name" xml:space="preserve"><value>Odepnij od Docka</value></data>
   <data name="dock_pinned_tag" xml:space="preserve"><value>Przypięte</value></data>
+  <data name="flyout_view_title" xml:space="preserve"><value>Widok wysuwanego panelu</value></data>
+  <data name="flyout_view_description" xml:space="preserve"><value>Wybierz, co widzisz po otwarciu przypiętego paska pogody</value></data>
+  <data name="flyout_view_overview" xml:space="preserve"><value>Przegląd</value></data>
+  <data name="flyout_view_overview_description" xml:space="preserve"><value>Bieżące warunki z najbliższymi godzinami i dniami</value></data>
+  <data name="flyout_view_glance" xml:space="preserve"><value>Rzut oka</value></data>
+  <data name="flyout_view_glance_description" xml:space="preserve"><value>Tylko bieżące warunki</value></data>
+  <data name="flyout_view_next_hours" xml:space="preserve"><value>Najbliższe godziny</value></data>
+  <data name="flyout_view_next_hours_description" xml:space="preserve"><value>Sześć godzin temperatur i szans na deszcz</value></data>
+  <data name="flyout_view_daily" xml:space="preserve"><value>Prognoza dzienna</value></data>
+  <data name="flyout_view_daily_description" xml:space="preserve"><value>Pięć dni zakresów temperatur i szans na deszcz</value></data>
+  <data name="flyout_view_daylight" xml:space="preserve"><value>Światło dzienne</value></data>
+  <data name="flyout_view_daylight_description" xml:space="preserve"><value>Wschód, zachód słońca i pozostałe światło dzienne</value></data>
+  <data name="flyout_view_explorer" xml:space="preserve"><value>Eksplorator prognozy</value></data>
+  <data name="flyout_view_explorer_description" xml:space="preserve"><value>Wybierz dzień, aby zobaczyć szczegóły. Działa najlepiej z nowym PowerToys.</value></data>
+  <data name="command_choose_flyout_view" xml:space="preserve"><value>Wybierz widok panelu</value></data>
+  <data name="flyout_view_current_tag" xml:space="preserve"><value>Wybrany</value></data>
+  <data name="flyout_view_changed" xml:space="preserve"><value>Panel pogody pokazuje teraz {0}</value></data>
+  <data name="flyout_view_save_failed" xml:space="preserve"><value>Nie można zapisać widoku panelu</value></data>
+  <data name="flyout_sunrise" xml:space="preserve"><value>Wschód słońca</value></data>
+  <data name="flyout_sunset" xml:space="preserve"><value>Zachód słońca</value></data>
+  <data name="flyout_sunrise_at" xml:space="preserve"><value>Wschód słońca o {0}</value></data>
+  <data name="flyout_sunset_at" xml:space="preserve"><value>Zachód słońca o {0}</value></data>
+  <data name="flyout_daily_legend" xml:space="preserve"><value>Deszcz · Min. / Maks.</value></data>
+  <data name="flyout_until_sunset" xml:space="preserve"><value>do zachodu słońca</value></data>
+  <data name="flyout_until_sunrise" xml:space="preserve"><value>do wschodu słońca</value></data>
+  <data name="flyout_total_daylight" xml:space="preserve"><value>Łącznie światła dziennego</value></data>
+  <data name="flyout_longer_tomorrow" xml:space="preserve"><value>Jutro o {0} dłużej</value></data>
+  <data name="flyout_shorter_tomorrow" xml:space="preserve"><value>Jutro o {0} krócej</value></data>
+  <data name="flyout_daylight_unavailable" xml:space="preserve"><value>Godziny wschodu i zachodu słońca są niedostępne</value></data>
+  <data name="flyout_duration_hours_minutes" xml:space="preserve"><value>{0} godz. {1:00} min</value></data>
+  <data name="flyout_duration_seconds" xml:space="preserve"><value>{0} s</value></data>
+  <data name="flyout_duration_minutes_seconds" xml:space="preserve"><value>{0} min {1:00} s</value></data>
 </root>

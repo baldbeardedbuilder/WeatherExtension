@@ -261,4 +261,36 @@ ZIP dosyası masaüstünüze kaydedilecektir.</value></data>
   <data name="pin_to_dock_command_name" xml:space="preserve"><value>Dock'a Sabitle</value></data>
   <data name="unpin_from_dock_command_name" xml:space="preserve"><value>Dock'tan Kaldır</value></data>
   <data name="dock_pinned_tag" xml:space="preserve"><value>Sabit</value></data>
+  <data name="flyout_view_title" xml:space="preserve"><value>Dock açılır pencere görünümü</value></data>
+  <data name="flyout_view_description" xml:space="preserve"><value>Sabitlenmiş bir hava durumu şeridini açtığınızda ne göreceğinizi seçin</value></data>
+  <data name="flyout_view_overview" xml:space="preserve"><value>Genel bakış</value></data>
+  <data name="flyout_view_overview_description" xml:space="preserve"><value>Mevcut koşullar ve sonraki birkaç saat ile gün</value></data>
+  <data name="flyout_view_glance" xml:space="preserve"><value>Hızlı bakış</value></data>
+  <data name="flyout_view_glance_description" xml:space="preserve"><value>Yalnızca mevcut koşullar</value></data>
+  <data name="flyout_view_next_hours" xml:space="preserve"><value>Sonraki saatler</value></data>
+  <data name="flyout_view_next_hours_description" xml:space="preserve"><value>Altı saatlik sıcaklıklar ve yağmur olasılıkları</value></data>
+  <data name="flyout_view_daily" xml:space="preserve"><value>Günlük görünüm</value></data>
+  <data name="flyout_view_daily_description" xml:space="preserve"><value>Beş günlük sıcaklık aralıkları ve yağmur olasılıkları</value></data>
+  <data name="flyout_view_daylight" xml:space="preserve"><value>Gün ışığı</value></data>
+  <data name="flyout_view_daylight_description" xml:space="preserve"><value>Gün doğumu, gün batımı ve kalan gün ışığı</value></data>
+  <data name="flyout_view_explorer" xml:space="preserve"><value>Tahmin gezgini</value></data>
+  <data name="flyout_view_explorer_description" xml:space="preserve"><value>Ayrıntıları görmek için bir gün seçin. Güncel PowerToys ile en iyi şekilde çalışır.</value></data>
+  <data name="command_choose_flyout_view" xml:space="preserve"><value>Açılır pencere görünümünü seç</value></data>
+  <data name="flyout_view_current_tag" xml:space="preserve"><value>Seçili</value></data>
+  <data name="flyout_view_changed" xml:space="preserve"><value>Hava durumu penceresi artık {0} gösteriyor</value></data>
+  <data name="flyout_view_save_failed" xml:space="preserve"><value>Açılır pencere görünümü kaydedilemedi</value></data>
+  <data name="flyout_sunrise" xml:space="preserve"><value>Gün doğumu</value></data>
+  <data name="flyout_sunset" xml:space="preserve"><value>Gün batımı</value></data>
+  <data name="flyout_sunrise_at" xml:space="preserve"><value>Gün doğumu {0}</value></data>
+  <data name="flyout_sunset_at" xml:space="preserve"><value>Gün batımı {0}</value></data>
+  <data name="flyout_daily_legend" xml:space="preserve"><value>Yağmur · En düşük / En yüksek</value></data>
+  <data name="flyout_until_sunset" xml:space="preserve"><value>gün batımına kadar</value></data>
+  <data name="flyout_until_sunrise" xml:space="preserve"><value>gün doğumuna kadar</value></data>
+  <data name="flyout_total_daylight" xml:space="preserve"><value>Toplam gün ışığı</value></data>
+  <data name="flyout_longer_tomorrow" xml:space="preserve"><value>Yarın {0} daha uzun</value></data>
+  <data name="flyout_shorter_tomorrow" xml:space="preserve"><value>Yarın {0} daha kısa</value></data>
+  <data name="flyout_daylight_unavailable" xml:space="preserve"><value>Gün doğumu ve gün batımı saatleri kullanılamıyor</value></data>
+  <data name="flyout_duration_hours_minutes" xml:space="preserve"><value>{0} sa {1:00} dk</value></data>
+  <data name="flyout_duration_seconds" xml:space="preserve"><value>{0} sn</value></data>
+  <data name="flyout_duration_minutes_seconds" xml:space="preserve"><value>{0} dk {1:00} sn</value></data>
 </root>

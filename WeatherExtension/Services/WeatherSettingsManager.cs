@@ -72,6 +72,14 @@ public sealed class WeatherSettingsManager : JsonSettingsManager
             new ChoiceSetSetting.Choice(Resources.hour_format_24, "24"),
         ]);
 
+    private readonly ChoiceSetSetting _flyoutView = new(
+        Namespaced(nameof(FlyoutView)),
+        Resources.flyout_view_title,
+        Resources.flyout_view_description,
+        DockFlyoutViews.All
+            .Select(view => new ChoiceSetSetting.Choice(DockFlyoutViews.Title(view), DockFlyoutViews.ToSettingValue(view)))
+            .ToList());
+
     private static readonly HashSet<string> _validIntervals = ["60", "180", "360", "720"];
 
     public string TemperatureUnit => _temperatureUnit.Value ?? "celsius";
@@ -91,6 +99,19 @@ public sealed class WeatherSettingsManager : JsonSettingsManager
     public string HourFormat => _hourFormat.Value ?? "12";
 
     public bool Use24HourClock => HourFormat == "24";
+
+    /// <summary>
+    /// What a pinned band shows when you open it. One choice applies to
+    /// every pinned location.
+    /// </summary>
+    internal DockFlyoutView FlyoutView => DockFlyoutViews.FromSettingValue(_flyoutView.Value);
+
+    internal void SetFlyoutView(DockFlyoutView view)
+    {
+        _flyoutView.Value = DockFlyoutViews.ToSettingValue(view);
+        SaveSettings();
+        RaiseSettingsChanged();
+    }
 
     public WeatherSettingsManager()
     {
@@ -122,6 +143,7 @@ public sealed class WeatherSettingsManager : JsonSettingsManager
         Settings.Add(_updateInterval);
         Settings.Add(_dockBandSubtitle);
         Settings.Add(_hourFormat);
+        Settings.Add(_flyoutView);
     }
 
     private void MigrateUpdateInterval()
