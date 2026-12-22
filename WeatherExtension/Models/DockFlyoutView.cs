@@ -21,15 +21,15 @@ internal enum DockFlyoutView
 
 internal static class DockFlyoutViews
 {
-	public static IReadOnlyList<DockFlyoutView> All { get; } =
-	[
-		DockFlyoutView.Overview,
-		DockFlyoutView.Glance,
-		DockFlyoutView.NextHours,
-		DockFlyoutView.DailyOutlook,
-		DockFlyoutView.Daylight,
-		DockFlyoutView.Explorer,
-	];
+	public static IReadOnlyList<DockFlyoutView> All { get; } = Array.AsReadOnly<DockFlyoutView>(
+		[
+			DockFlyoutView.Overview,
+			DockFlyoutView.Glance,
+			DockFlyoutView.NextHours,
+			DockFlyoutView.DailyOutlook,
+			DockFlyoutView.Daylight,
+			DockFlyoutView.Explorer,
+		]);
 
 	public static string ToSettingValue(DockFlyoutView view) => view switch
 	{
