@@ -164,6 +164,43 @@ public class DockBandReconnectTests
 			"A leftover retry should not cancel or replace the request after the band recovered");
 	}
 
+	[TestMethod]
+	public async Task Band_StaleUpdateFailingAfterReconnectLoopStarts_DoesNotRestartRetries()
+	{
+		var network = new FakeNetwork();
+		using var monitor = new NetworkConnectivityMonitor(listenForNetworkChanges: false);
+		var settings = new WeatherSettingsManager(_settingsPath);
+		using var band = CreateBand(network, monitor, settings);
+
+		await WaitForFailureAsync(band);
+
+		// Start an update before the reconnect. Its API call fails and it
+		// parks in the connectivity probe, which is where the reconnect
+		// cancels it, so the probe comes back null instead of throwing.
+		var probeHold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		network.IsOnline = true;
+		network.CurrentWeatherFailuresRemaining = 1000;
+		network.ProbeHold = probeHold;
+		settings.Settings.Update("""{"weather.TemperatureUnit":"fahrenheit"}""");
+		settings.RaiseSettingsChanged();
+		await AsyncTestHelper.WaitUntilAsync(() => network.ProbeHeldCount, count => count >= 1);
+
+		monitor.UpdateInternetState(true);
+		var loop = GetField<CancellationTokenSource?>(band, "_reconnectCts");
+		var loopRequest = GetField<CancellationTokenSource>(band, "_cts");
+		Assert.IsNotNull(loop);
+
+		// Let every probe finish so the stale update runs to completion.
+		network.ProbeHold = null;
+		probeHold.SetResult();
+		await Task.Delay(500);
+
+		Assert.AreSame(loop, GetField<CancellationTokenSource?>(band, "_reconnectCts"),
+			"A stale update must not start a second reconnect loop");
+		Assert.AreSame(loopRequest, GetField<CancellationTokenSource>(band, "_cts"),
+			"A stale update must not cancel the reconnect loop's request");
+	}
+
 	private PinnedWeatherBand CreateBand(FakeNetwork network, NetworkConnectivityMonitor monitor, WeatherSettingsManager? settings = null)
 	{
 		settings ??= new WeatherSettingsManager(_settingsPath);
@@ -186,6 +223,8 @@ public class DockBandReconnectTests
 	{
 		private int _currentWeatherFailuresRemaining;
 		private int _heldCount;
+		private int _probeHeldCount;
+		private volatile TaskCompletionSource? _probeHold;
 		private volatile TaskCompletionSource? _hold;
 
 		public volatile bool IsOnline;
@@ -205,6 +244,15 @@ public class DockBandReconnectTests
 
 		public int HeldCount => Volatile.Read(ref _heldCount);
 
+		// While set, connectivity probes wait for it (honoring cancellation).
+		public TaskCompletionSource? ProbeHold
+		{
+			get => _probeHold;
+			set => _probeHold = value;
+		}
+
+		public int ProbeHeldCount => Volatile.Read(ref _probeHeldCount);
+
 		protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
 		{
 			if (!IsOnline)
@@ -215,6 +263,13 @@ public class DockBandReconnectTests
 			var isCurrentWeather = request.RequestUri?.Query.Contains("current=", StringComparison.Ordinal) == true;
 			if (!isCurrentWeather)
 			{
+				var probeHold = ProbeHold;
+				if (probeHold != null && request.Method == HttpMethod.Head)
+				{
+					Interlocked.Increment(ref _probeHeldCount);
+					await probeHold.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+				}
+
 				return new HttpResponseMessage(HttpStatusCode.NotFound);
 			}
 

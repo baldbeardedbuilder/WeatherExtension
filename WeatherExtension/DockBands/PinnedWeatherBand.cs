@@ -29,6 +29,7 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 	private bool _isDisposed;
 	private int _isUpdating;
 	private int _reconnectVersion;
+	private int _handledReconnectVersion;
 	private volatile bool _needsRetry = true;
 
 	internal bool IsDisposed => _isDisposed;
@@ -129,15 +130,15 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 	{
 		// Bump the version first so an update that started before the
 		// reconnect and then fails knows it has to start the retries itself.
-		Interlocked.Increment(ref _reconnectVersion);
-		return RunReconnectRetriesAsync();
+		var version = Interlocked.Increment(ref _reconnectVersion);
+		return RunReconnectRetriesAsync(version, onlyIfUnclaimed: false);
 	}
 
-	private async void StartMissedReconnectRetries()
+	private async void StartMissedReconnectRetries(int version)
 	{
 		try
 		{
-			await RunReconnectRetriesAsync().ConfigureAwait(false);
+			await RunReconnectRetriesAsync(version, onlyIfUnclaimed: true).ConfigureAwait(false);
 		}
 		catch (Exception ex)
 		{
@@ -147,7 +148,7 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 		}
 	}
 
-	private async Task RunReconnectRetriesAsync()
+	private async Task RunReconnectRetriesAsync(int version, bool onlyIfUnclaimed)
 	{
 		// A band showing good weather keeps it until its normal refresh.
 		if (_isDisposed || !_needsRetry)
@@ -159,12 +160,16 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 		var retryToken = retryCts.Token;
 		lock (_refreshSync)
 		{
-			if (_isDisposed)
+			// Each restoration starts at most one retry loop, so a late update
+			// can't restart retries (and cancel the loop's request) for a
+			// reconnect that's already being handled.
+			if (_isDisposed || (onlyIfUnclaimed && _handledReconnectVersion == version))
 			{
 				retryCts.Dispose();
 				return;
 			}
 
+			_handledReconnectVersion = version;
 			CancelAndDispose(_reconnectCts);
 			_reconnectCts = retryCts;
 		}
@@ -264,6 +269,23 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 			return;
 		}
 
+		// Hold on to this update's own request. RefreshNowAsync swaps _cts when
+		// it supersedes us, and a superseded update must not write to the band,
+		// clear the newer update's guard, or start reconnect retries.
+		CancellationTokenSource updateCts;
+		CancellationToken token;
+		lock (_refreshSync)
+		{
+			if (_isDisposed)
+			{
+				Interlocked.Exchange(ref _isUpdating, 0);
+				return;
+			}
+
+			updateCts = _cts;
+			token = updateCts.Token;
+		}
+
 		var reconnectVersion = Volatile.Read(ref _reconnectVersion);
 		var failed = false;
 
@@ -274,13 +296,12 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 				_location.Longitude,
 				_settings.TemperatureUnit,
 				_settings.WindSpeedUnit,
-				_cts.Token).ConfigureAwait(false);
+				token).ConfigureAwait(false);
 
-			// After every await we may have been disposed. Bail early so we
-			// don't write back to ListItem properties on a stale band — the
-			// host has already replaced this instance with the next dock
-			// generation.
-			if (_isDisposed)
+			// After every await we may have been disposed or superseded. Bail
+			// early so we don't write back to ListItem properties on a stale
+			// band — or over the newer update's result.
+			if (_isDisposed || IsSuperseded(updateCts))
 			{
 				return;
 			}
@@ -309,9 +330,9 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 						_location.Latitude,
 						_location.Longitude,
 						tempUnit,
-						_cts.Token).ConfigureAwait(false);
+						token).ConfigureAwait(false);
 
-					if (_isDisposed)
+					if (_isDisposed || IsSuperseded(updateCts))
 					{
 						return;
 					}
@@ -370,6 +391,11 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 		}
 		catch (HttpRequestException ex)
 		{
+			if (_isDisposed || IsSuperseded(updateCts))
+			{
+				return;
+			}
+
 			_needsRetry = true;
 			failed = true;
 			WeatherLogger.LogToHost(
@@ -384,6 +410,11 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 		}
 		catch (Exception ex)
 		{
+			if (_isDisposed || IsSuperseded(updateCts))
+			{
+				return;
+			}
+
 			_needsRetry = true;
 			failed = true;
 			WeatherLogger.LogToHost(
@@ -398,16 +429,26 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 		}
 		finally
 		{
-			Interlocked.Exchange(ref _isUpdating, 0);
+			// A superseded update leaves the guard to the newer update that
+			// replaced it, so it can't open the door to an overlapping refresh.
+			var superseded = IsSuperseded(updateCts);
+			if (!superseded)
+			{
+				Interlocked.Exchange(ref _isUpdating, 0);
+			}
 
 			// The internet came back while this update was in flight, so the
 			// reconnect skipped retrying. Pick it up now that this one failed.
-			if (failed && !_isDisposed && Volatile.Read(ref _reconnectVersion) != reconnectVersion)
+			var currentVersion = Volatile.Read(ref _reconnectVersion);
+			if (failed && !superseded && !_isDisposed && currentVersion != reconnectVersion)
 			{
-				StartMissedReconnectRetries();
+				StartMissedReconnectRetries(currentVersion);
 			}
 		}
 	}
+
+	private bool IsSuperseded(CancellationTokenSource updateCts)
+		=> !ReferenceEquals(Volatile.Read(ref _cts), updateCts);
 
 	private async void OnSettingsChanged(object sender, Settings args)
 	{
