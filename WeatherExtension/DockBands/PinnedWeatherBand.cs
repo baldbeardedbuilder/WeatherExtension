@@ -264,21 +264,17 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 
 	private async Task UpdateWeatherAsync()
 	{
-		if (_isDisposed || Interlocked.CompareExchange(ref _isUpdating, 1, 0) != 0)
-		{
-			return;
-		}
-
-		// Hold on to this update's own request. RefreshNowAsync swaps _cts when
-		// it supersedes us, and a superseded update must not write to the band,
-		// clear the newer update's guard, or start reconnect retries.
+		// Claim the guard and capture this update's own request together.
+		// RefreshNowAsync swaps _cts and clears the guard under the same lock
+		// when it supersedes us, so two updates can never share one request,
+		// and a superseded update must not write to the band, clear the
+		// newer update's guard, or start reconnect retries.
 		CancellationTokenSource updateCts;
 		CancellationToken token;
 		lock (_refreshSync)
 		{
-			if (_isDisposed)
+			if (_isDisposed || Interlocked.CompareExchange(ref _isUpdating, 1, 0) != 0)
 			{
-				Interlocked.Exchange(ref _isUpdating, 0);
 				return;
 			}
 
@@ -431,10 +427,16 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 		{
 			// A superseded update leaves the guard to the newer update that
 			// replaced it, so it can't open the door to an overlapping refresh.
-			var superseded = IsSuperseded(updateCts);
-			if (!superseded)
+			// Check and release under the lock so a refresh can't swap in a
+			// new request between the two.
+			bool superseded;
+			lock (_refreshSync)
 			{
-				Interlocked.Exchange(ref _isUpdating, 0);
+				superseded = IsSuperseded(updateCts);
+				if (!superseded)
+				{
+					Interlocked.Exchange(ref _isUpdating, 0);
+				}
 			}
 
 			// The internet came back while this update was in flight, so the
