@@ -110,13 +110,72 @@ public class DockBandReconnectTests
 		Assert.AreEqual(0, network.CurrentWeatherFailuresRemaining);
 	}
 
-	private PinnedWeatherBand CreateBand(FakeNetwork network, NetworkConnectivityMonitor monitor)
+	[TestMethod]
+	public async Task Band_ReconnectWhileHealthyUpdateIsInFlight_RetriesWhenThatUpdateFails()
 	{
+		var network = new FakeNetwork { IsOnline = true };
+		using var monitor = new NetworkConnectivityMonitor(listenForNetworkChanges: false);
 		var settings = new WeatherSettingsManager(_settingsPath);
+		using var band = CreateBand(network, monitor, settings);
+		band.ReconnectRetryDelays = [];
+
+		await AsyncTestHelper.WaitUntilAsync(() => band.Title, title => title.Contains("°C", StringComparison.Ordinal));
+
+		// Changing units forces a real request, which we hold open and then fail.
+		var hold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		network.Hold = hold;
+		settings.Settings.Update("""{"weather.TemperatureUnit":"fahrenheit"}""");
+		settings.RaiseSettingsChanged();
+		await AsyncTestHelper.WaitUntilAsync(() => network.HeldCount, count => count >= 2);
+
+		monitor.UpdateInternetState(true);
+		network.Hold = null;
+		hold.SetResult();
+
+		await AsyncTestHelper.WaitUntilAsync(() => band.Title, title => title.Contains("°F", StringComparison.Ordinal));
+		Assert.AreEqual(Location.DisplayName, band.Subtitle);
+	}
+
+	[TestMethod]
+	public async Task Band_PendingReconnectRetry_StopsWhenAnotherRefreshSucceeds()
+	{
+		var network = new FakeNetwork();
+		using var monitor = new NetworkConnectivityMonitor(listenForNetworkChanges: false);
+		var settings = new WeatherSettingsManager(_settingsPath);
+		using var band = CreateBand(network, monitor, settings);
+		band.ReconnectRetryDelays = [TimeSpan.FromMilliseconds(500)];
+
+		await WaitForFailureAsync(band);
+
+		network.IsOnline = true;
+		network.CurrentWeatherFailuresRemaining = 1;
+		var retries = band.RefreshAfterReconnectAsync();
+		await AsyncTestHelper.WaitUntilAsync(() => network.CurrentWeatherFailuresRemaining, remaining => remaining <= 0);
+		await AsyncTestHelper.WaitUntilAsync(() => GetField<int>(band, "_isUpdating"), updating => updating == 0);
+
+		settings.Settings.Update("""{"weather.TemperatureUnit":"fahrenheit"}""");
+		settings.RaiseSettingsChanged();
+		await AsyncTestHelper.WaitUntilAsync(() => band.Title, title => title.Contains("°F", StringComparison.Ordinal));
+		var requestAfterRecovery = GetField<CancellationTokenSource>(band, "_cts");
+
+		await retries;
+
+		Assert.AreSame(requestAfterRecovery, GetField<CancellationTokenSource>(band, "_cts"),
+			"A leftover retry should not cancel or replace the request after the band recovered");
+	}
+
+	private PinnedWeatherBand CreateBand(FakeNetwork network, NetworkConnectivityMonitor monitor, WeatherSettingsManager? settings = null)
+	{
+		settings ??= new WeatherSettingsManager(_settingsPath);
 		var weatherService = new OpenMeteoService(network);
 		var card = new WeatherBandCard(weatherService, new StubGeocodingService(), settings, fixedLocation: Location);
 		return new PinnedWeatherBand(Location, weatherService, settings, card, monitor);
 	}
+
+	private static T GetField<T>(PinnedWeatherBand band, string name)
+		=> (T)typeof(PinnedWeatherBand)
+			.GetField(name, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+			.GetValue(band)!;
 
 	private static Task<string> WaitForFailureAsync(PinnedWeatherBand band)
 		=> AsyncTestHelper.WaitUntilAsync(
@@ -126,6 +185,8 @@ public class DockBandReconnectTests
 	private sealed class FakeNetwork : HttpMessageHandler
 	{
 		private int _currentWeatherFailuresRemaining;
+		private int _heldCount;
+		private volatile TaskCompletionSource? _hold;
 
 		public volatile bool IsOnline;
 
@@ -135,7 +196,16 @@ public class DockBandReconnectTests
 			set => Volatile.Write(ref _currentWeatherFailuresRemaining, value);
 		}
 
-		protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+		// While set, current-weather requests wait for it and then fail.
+		public TaskCompletionSource? Hold
+		{
+			get => _hold;
+			set => _hold = value;
+		}
+
+		public int HeldCount => Volatile.Read(ref _heldCount);
+
+		protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
 		{
 			if (!IsOnline)
 			{
@@ -145,7 +215,15 @@ public class DockBandReconnectTests
 			var isCurrentWeather = request.RequestUri?.Query.Contains("current=", StringComparison.Ordinal) == true;
 			if (!isCurrentWeather)
 			{
-				return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+				return new HttpResponseMessage(HttpStatusCode.NotFound);
+			}
+
+			var hold = Hold;
+			if (hold != null)
+			{
+				Interlocked.Increment(ref _heldCount);
+				await hold.Task.ConfigureAwait(false);
+				throw new HttpRequestException("No such host is known.");
 			}
 
 			if (Interlocked.Decrement(ref _currentWeatherFailuresRemaining) >= 0)
@@ -154,10 +232,10 @@ public class DockBandReconnectTests
 			}
 
 			Interlocked.Exchange(ref _currentWeatherFailuresRemaining, 0);
-			return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+			return new HttpResponseMessage(HttpStatusCode.OK)
 			{
 				Content = new StringContent(CurrentWeatherJson),
-			});
+			};
 		}
 	}
 }

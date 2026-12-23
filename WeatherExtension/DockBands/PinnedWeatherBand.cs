@@ -23,10 +23,12 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 	private readonly ForecastExplorerPage _explorerPage;
 	private readonly Timer _updateTimer;
 	private readonly NetworkConnectivityMonitor? _connectivityMonitor;
+	private readonly Lock _refreshSync = new();
 	private CancellationTokenSource _cts = new();
 	private CancellationTokenSource? _reconnectCts;
 	private bool _isDisposed;
 	private int _isUpdating;
+	private int _reconnectVersion;
 	private volatile bool _needsRetry = true;
 
 	internal bool IsDisposed => _isDisposed;
@@ -123,7 +125,29 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 		}
 	}
 
-	internal async Task RefreshAfterReconnectAsync()
+	internal Task RefreshAfterReconnectAsync()
+	{
+		// Bump the version first so an update that started before the
+		// reconnect and then fails knows it has to start the retries itself.
+		Interlocked.Increment(ref _reconnectVersion);
+		return RunReconnectRetriesAsync();
+	}
+
+	private async void StartMissedReconnectRetries()
+	{
+		try
+		{
+			await RunReconnectRetriesAsync().ConfigureAwait(false);
+		}
+		catch (Exception ex)
+		{
+			WeatherLogger.LogToHost(
+				MessageState.Error,
+				$"Pinned band reconnect refresh failed: {ex.Message}");
+		}
+	}
+
+	private async Task RunReconnectRetriesAsync()
 	{
 		// A band showing good weather keeps it until its normal refresh.
 		if (_isDisposed || !_needsRetry)
@@ -132,13 +156,28 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 		}
 
 		var retryCts = new CancellationTokenSource();
-		CancelAndDispose(Interlocked.Exchange(ref _reconnectCts, retryCts));
+		var retryToken = retryCts.Token;
+		lock (_refreshSync)
+		{
+			if (_isDisposed)
+			{
+				retryCts.Dispose();
+				return;
+			}
+
+			CancelAndDispose(_reconnectCts);
+			_reconnectCts = retryCts;
+		}
 
 		try
 		{
 			for (var attempt = 0; ; attempt++)
 			{
-				await RefreshNowAsync().ConfigureAwait(false);
+				// Another refresh may have fixed the band while we waited.
+				if (_isDisposed || !_needsRetry || !await RefreshNowAsync(retryToken).ConfigureAwait(false))
+				{
+					return;
+				}
 
 				var delays = ReconnectRetryDelays;
 				if (_isDisposed || !_needsRetry || attempt >= delays.Length)
@@ -146,48 +185,58 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 					return;
 				}
 
-				await Task.Delay(delays[attempt], retryCts.Token).ConfigureAwait(false);
+				await Task.Delay(delays[attempt], retryToken).ConfigureAwait(false);
 			}
 		}
 		catch (OperationCanceledException)
 		{
 			// A newer reconnect or Dispose took over.
 		}
-		catch (ObjectDisposedException)
-		{
-			// A newer reconnect or Dispose took over.
-		}
 		finally
 		{
-			if (Interlocked.CompareExchange(ref _reconnectCts, null, retryCts) == retryCts)
+			lock (_refreshSync)
 			{
-				retryCts.Dispose();
+				if (_reconnectCts == retryCts)
+				{
+					_reconnectCts = null;
+					retryCts.Dispose();
+				}
 			}
 		}
 	}
 
-	private async Task RefreshNowAsync()
+	/// <summary>
+	/// Starts a fresh update, cancelling whatever is in flight. Returns false
+	/// without touching the current request when <paramref name="owner"/> has
+	/// been superseded, so an obsolete reconnect retry can't cancel newer work.
+	/// </summary>
+	private async Task<bool> RefreshNowAsync(CancellationToken owner = default)
 	{
-		if (_isDisposed)
+		lock (_refreshSync)
 		{
-			return;
+			if (_isDisposed || owner.IsCancellationRequested)
+			{
+				return false;
+			}
+
+			// Cancel any in-flight request that may be stuck on the old network
+			// or from before sleep, and use a fresh token for this update.
+			CancelAndDispose(_cts);
+			_cts = new CancellationTokenSource();
+
+			// Clear the re-entrancy guard in case the previous request is
+			// still holding it (its catch/finally will run on the cancelled
+			// token path, but a race is possible).
+			Interlocked.Exchange(ref _isUpdating, 0);
+
+			// Restart the timer so the next tick is a full interval away
+			// from this fresh update rather than firing immediately after.
+			_updateTimer.Stop();
+			_updateTimer.Start();
 		}
 
-		// Cancel any in-flight request that may be stuck on the old network
-		// or from before sleep, and use a fresh token for this update.
-		CancelAndDispose(Interlocked.Exchange(ref _cts, new CancellationTokenSource()));
-
-		// Clear the re-entrancy guard in case the previous request is
-		// still holding it (its catch/finally will run on the cancelled
-		// token path, but a race is possible).
-		Interlocked.Exchange(ref _isUpdating, 0);
-
-		// Restart the timer so the next tick is a full interval away
-		// from this fresh update rather than firing immediately after.
-		_updateTimer.Stop();
-		_updateTimer.Start();
-
 		await UpdateWeatherAsync().ConfigureAwait(false);
+		return true;
 	}
 
 	private static void CancelAndDispose(CancellationTokenSource? cts)
@@ -214,6 +263,9 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 		{
 			return;
 		}
+
+		var reconnectVersion = Volatile.Read(ref _reconnectVersion);
+		var failed = false;
 
 		try
 		{
@@ -290,6 +342,7 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 			else
 			{
 				_needsRetry = true;
+				failed = true;
 				Title = "--";
 				Subtitle = $"{_location.DisplayName} — {Resources.weather_service_error}";
 			}
@@ -318,6 +371,7 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 		catch (HttpRequestException ex)
 		{
 			_needsRetry = true;
+			failed = true;
 			WeatherLogger.LogToHost(
 				MessageState.Error,
 				$"Pinned band weather network error: {ex.Message}");
@@ -331,6 +385,7 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 		catch (Exception ex)
 		{
 			_needsRetry = true;
+			failed = true;
 			WeatherLogger.LogToHost(
 				MessageState.Error,
 				$"Pinned band weather update error: {ex.Message}");
@@ -344,6 +399,13 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 		finally
 		{
 			Interlocked.Exchange(ref _isUpdating, 0);
+
+			// The internet came back while this update was in flight, so the
+			// reconnect skipped retrying. Pick it up now that this one failed.
+			if (failed && !_isDisposed && Volatile.Read(ref _reconnectVersion) != reconnectVersion)
+			{
+				StartMissedReconnectRetries();
+			}
 		}
 	}
 
@@ -389,14 +451,26 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 		// Order matters: stop new triggers (timer + event) before signalling
 		// in-flight work to cancel, then dispose the cancellation source and
 		// the inner content page so its own subscriptions get released too.
-		_isDisposed = true;
+		// Taking the refresh lock means no reconnect retry can swap in a new
+		// request or restart the timer once we're tearing down.
+		lock (_refreshSync)
+		{
+			if (_isDisposed)
+			{
+				return;
+			}
+
+			_isDisposed = true;
+			CancelAndDispose(_reconnectCts);
+			_reconnectCts = null;
+		}
+
 		SystemEvents.PowerModeChanged -= OnPowerModeChanged;
 		if (_connectivityMonitor != null)
 		{
 			_connectivityMonitor.InternetRestored -= OnInternetRestored;
 		}
 
-		CancelAndDispose(Interlocked.Exchange(ref _reconnectCts, null));
 		_settings.Settings.SettingsChanged -= OnSettingsChanged;
 		_updateTimer.Elapsed -= OnTimerElapsed;
 		_updateTimer.Stop();
