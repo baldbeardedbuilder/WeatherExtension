@@ -22,19 +22,27 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 	private readonly WeatherBandCard _contentPage;
 	private readonly ForecastExplorerPage _explorerPage;
 	private readonly Timer _updateTimer;
+	private readonly NetworkConnectivityMonitor? _connectivityMonitor;
 	private CancellationTokenSource _cts = new();
+	private CancellationTokenSource? _reconnectCts;
 	private bool _isDisposed;
 	private int _isUpdating;
+	private volatile bool _needsRetry = true;
 
 	internal bool IsDisposed => _isDisposed;
 
 	internal ICommandItem? DockItem { get; set; }
 
+	// Windows can report internet access a moment before DNS or the weather
+	// API is reachable, so a reconnect gets a couple of quick follow-up tries.
+	internal TimeSpan[] ReconnectRetryDelays { get; set; } = [TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(30)];
+
 	public PinnedWeatherBand(
 		GeocodingResult location,
 		OpenMeteoService weatherService,
 		WeatherSettingsManager settings,
-		WeatherBandCard contentPage)
+		WeatherBandCard contentPage,
+		NetworkConnectivityMonitor? connectivityMonitor = null)
 	{
 		_location = location ?? throw new ArgumentNullException(nameof(location));
 		_weatherService = weatherService ?? throw new ArgumentNullException(nameof(weatherService));
@@ -54,6 +62,12 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 
 		_settings.Settings.SettingsChanged += OnSettingsChanged;
 		SystemEvents.PowerModeChanged += OnPowerModeChanged;
+
+		_connectivityMonitor = connectivityMonitor;
+		if (_connectivityMonitor != null)
+		{
+			_connectivityMonitor.InternetRestored += OnInternetRestored;
+		}
 
 		_ = UpdateWeatherAsync();
 	}
@@ -85,30 +99,7 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 
 		try
 		{
-			// Cancel any in-flight request that may be stuck from before
-			// sleep and replace the CTS so the next update uses a fresh token.
-			var stale = Interlocked.Exchange(ref _cts, new CancellationTokenSource());
-			try
-			{
-				stale.Cancel();
-			}
-			catch (ObjectDisposedException)
-			{
-			}
-
-			stale.Dispose();
-
-			// Clear the re-entrancy guard in case the previous request is
-			// still holding it (its catch/finally will run on the cancelled
-			// token path, but a race is possible).
-			Interlocked.Exchange(ref _isUpdating, 0);
-
-			// Restart the timer so the next tick is a full interval away
-			// from this fresh update rather than firing immediately after.
-			_updateTimer.Stop();
-			_updateTimer.Start();
-
-			await UpdateWeatherAsync().ConfigureAwait(false);
+			await RefreshNowAsync().ConfigureAwait(false);
 		}
 		catch (Exception ex)
 		{
@@ -116,6 +107,105 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 				MessageState.Error,
 				$"Pinned band resume refresh failed: {ex.Message}");
 		}
+	}
+
+	private async void OnInternetRestored(object? sender, EventArgs e)
+	{
+		try
+		{
+			await RefreshAfterReconnectAsync().ConfigureAwait(false);
+		}
+		catch (Exception ex)
+		{
+			WeatherLogger.LogToHost(
+				MessageState.Error,
+				$"Pinned band reconnect refresh failed: {ex.Message}");
+		}
+	}
+
+	internal async Task RefreshAfterReconnectAsync()
+	{
+		// A band showing good weather keeps it until its normal refresh.
+		if (_isDisposed || !_needsRetry)
+		{
+			return;
+		}
+
+		var retryCts = new CancellationTokenSource();
+		CancelAndDispose(Interlocked.Exchange(ref _reconnectCts, retryCts));
+
+		try
+		{
+			for (var attempt = 0; ; attempt++)
+			{
+				await RefreshNowAsync().ConfigureAwait(false);
+
+				var delays = ReconnectRetryDelays;
+				if (_isDisposed || !_needsRetry || attempt >= delays.Length)
+				{
+					return;
+				}
+
+				await Task.Delay(delays[attempt], retryCts.Token).ConfigureAwait(false);
+			}
+		}
+		catch (OperationCanceledException)
+		{
+			// A newer reconnect or Dispose took over.
+		}
+		catch (ObjectDisposedException)
+		{
+			// A newer reconnect or Dispose took over.
+		}
+		finally
+		{
+			if (Interlocked.CompareExchange(ref _reconnectCts, null, retryCts) == retryCts)
+			{
+				retryCts.Dispose();
+			}
+		}
+	}
+
+	private async Task RefreshNowAsync()
+	{
+		if (_isDisposed)
+		{
+			return;
+		}
+
+		// Cancel any in-flight request that may be stuck on the old network
+		// or from before sleep, and use a fresh token for this update.
+		CancelAndDispose(Interlocked.Exchange(ref _cts, new CancellationTokenSource()));
+
+		// Clear the re-entrancy guard in case the previous request is
+		// still holding it (its catch/finally will run on the cancelled
+		// token path, but a race is possible).
+		Interlocked.Exchange(ref _isUpdating, 0);
+
+		// Restart the timer so the next tick is a full interval away
+		// from this fresh update rather than firing immediately after.
+		_updateTimer.Stop();
+		_updateTimer.Start();
+
+		await UpdateWeatherAsync().ConfigureAwait(false);
+	}
+
+	private static void CancelAndDispose(CancellationTokenSource? cts)
+	{
+		if (cts == null)
+		{
+			return;
+		}
+
+		try
+		{
+			cts.Cancel();
+		}
+		catch (ObjectDisposedException)
+		{
+		}
+
+		cts.Dispose();
 	}
 
 	private async Task UpdateWeatherAsync()
@@ -145,6 +235,7 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 
 			if (weather?.Current != null)
 			{
+				_needsRetry = false;
 				var tempUnit = _settings.TemperatureUnit;
 				var current = weather.Current;
 				var condition = Icons.GetWeatherDescription(current.WeatherCode);
@@ -198,6 +289,7 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 			}
 			else
 			{
+				_needsRetry = true;
 				Title = "--";
 				Subtitle = $"{_location.DisplayName} — {Resources.weather_service_error}";
 			}
@@ -225,6 +317,7 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 		}
 		catch (HttpRequestException ex)
 		{
+			_needsRetry = true;
 			WeatherLogger.LogToHost(
 				MessageState.Error,
 				$"Pinned band weather network error: {ex.Message}");
@@ -237,6 +330,7 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 		}
 		catch (Exception ex)
 		{
+			_needsRetry = true;
 			WeatherLogger.LogToHost(
 				MessageState.Error,
 				$"Pinned band weather update error: {ex.Message}");
@@ -297,6 +391,12 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 		// the inner content page so its own subscriptions get released too.
 		_isDisposed = true;
 		SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+		if (_connectivityMonitor != null)
+		{
+			_connectivityMonitor.InternetRestored -= OnInternetRestored;
+		}
+
+		CancelAndDispose(Interlocked.Exchange(ref _reconnectCts, null));
 		_settings.Settings.SettingsChanged -= OnSettingsChanged;
 		_updateTimer.Elapsed -= OnTimerElapsed;
 		_updateTimer.Stop();

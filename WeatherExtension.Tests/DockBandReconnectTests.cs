@@ -1,0 +1,163 @@
+// Copyright (c) Bald Bearded Builder LLC
+// Bald Bearded Builder LLC licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for more information.
+
+using System.IO;
+using BaldBeardedBuilder.WeatherExtension;
+using Microsoft.CmdPal.Ext.Weather.DockBands;
+using Microsoft.CmdPal.Ext.Weather.Models;
+using Microsoft.CmdPal.Ext.Weather.Pages;
+using Microsoft.CmdPal.Ext.Weather.Services;
+using Microsoft.CmdPal.Ext.Weather.UnitTests.TestDoubles;
+
+namespace Microsoft.CmdPal.Ext.Weather.UnitTests;
+
+/// <summary>
+/// Regression tests for issue #159: a pinned dock band that failed while the
+/// PC was offline must recover once the internet comes back.
+/// </summary>
+[TestClass]
+public class DockBandReconnectTests
+{
+	private const string CurrentWeatherJson = """
+		{
+			"latitude": 33.68,
+			"longitude": -86.40,
+			"current": {
+				"time": "2026-12-23T12:00",
+				"temperature_2m": 21.0,
+				"relative_humidity_2m": 60,
+				"apparent_temperature": 21.0,
+				"weather_code": 0,
+				"wind_speed_10m": 5.0,
+				"wind_direction_10m": 180,
+				"is_day": 1
+			}
+		}
+		""";
+
+	private static readonly GeocodingResult Location = new()
+	{
+		Name = "Odenville",
+		Admin1 = "Alabama",
+		Country = "United States",
+		Latitude = 33.68,
+		Longitude = -86.40,
+	};
+
+	private string _settingsPath = string.Empty;
+
+	[TestInitialize]
+	public void Setup()
+	{
+		_settingsPath = Path.Combine(Path.GetTempPath(), $"weather-test-reconnect-{Guid.NewGuid()}.json");
+	}
+
+	[TestCleanup]
+	public void Cleanup()
+	{
+		if (File.Exists(_settingsPath))
+		{
+			File.Delete(_settingsPath);
+		}
+	}
+
+	[TestMethod]
+	public void Monitor_RaisesOnlyWhenInternetComesBack()
+	{
+		using var monitor = new NetworkConnectivityMonitor(listenForNetworkChanges: false);
+		var restoredCount = 0;
+		monitor.InternetRestored += (_, _) => restoredCount++;
+
+		monitor.UpdateInternetState(false);
+		monitor.UpdateInternetState(true);
+		monitor.UpdateInternetState(true);
+
+		Assert.AreEqual(1, restoredCount);
+	}
+
+	[TestMethod]
+	public async Task Band_FailedWhileOffline_RecoversWhenInternetReturns()
+	{
+		var network = new FakeNetwork();
+		using var monitor = new NetworkConnectivityMonitor(listenForNetworkChanges: false);
+		using var band = CreateBand(network, monitor);
+
+		await WaitForFailureAsync(band);
+
+		network.IsOnline = true;
+		monitor.UpdateInternetState(true);
+
+		await AsyncTestHelper.WaitUntilAsync(() => band.Title, title => title.Contains("21", StringComparison.Ordinal));
+		Assert.AreEqual(Location.DisplayName, band.Subtitle);
+	}
+
+	[TestMethod]
+	public async Task Band_ReconnectBeforeApiIsReachable_RetriesUntilWeatherLoads()
+	{
+		var network = new FakeNetwork();
+		using var monitor = new NetworkConnectivityMonitor(listenForNetworkChanges: false);
+		using var band = CreateBand(network, monitor);
+		band.ReconnectRetryDelays = [TimeSpan.Zero, TimeSpan.Zero];
+
+		await WaitForFailureAsync(band);
+
+		network.IsOnline = true;
+		network.CurrentWeatherFailuresRemaining = 1;
+		await band.RefreshAfterReconnectAsync();
+
+		StringAssert.Contains(band.Title, "21");
+		Assert.AreEqual(0, network.CurrentWeatherFailuresRemaining);
+	}
+
+	private PinnedWeatherBand CreateBand(FakeNetwork network, NetworkConnectivityMonitor monitor)
+	{
+		var settings = new WeatherSettingsManager(_settingsPath);
+		var weatherService = new OpenMeteoService(network);
+		var card = new WeatherBandCard(weatherService, new StubGeocodingService(), settings, fixedLocation: Location);
+		return new PinnedWeatherBand(Location, weatherService, settings, card, monitor);
+	}
+
+	private static Task<string> WaitForFailureAsync(PinnedWeatherBand band)
+		=> AsyncTestHelper.WaitUntilAsync(
+			() => band.Subtitle,
+			subtitle => subtitle.Contains(Resources.weather_service_error, StringComparison.Ordinal));
+
+	private sealed class FakeNetwork : HttpMessageHandler
+	{
+		private int _currentWeatherFailuresRemaining;
+
+		public volatile bool IsOnline;
+
+		public int CurrentWeatherFailuresRemaining
+		{
+			get => Volatile.Read(ref _currentWeatherFailuresRemaining);
+			set => Volatile.Write(ref _currentWeatherFailuresRemaining, value);
+		}
+
+		protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+		{
+			if (!IsOnline)
+			{
+				throw new HttpRequestException("No such host is known.");
+			}
+
+			var isCurrentWeather = request.RequestUri?.Query.Contains("current=", StringComparison.Ordinal) == true;
+			if (!isCurrentWeather)
+			{
+				return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+			}
+
+			if (Interlocked.Decrement(ref _currentWeatherFailuresRemaining) >= 0)
+			{
+				throw new HttpRequestException("No such host is known.");
+			}
+
+			Interlocked.Exchange(ref _currentWeatherFailuresRemaining, 0);
+			return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+			{
+				Content = new StringContent(CurrentWeatherJson),
+			});
+		}
+	}
+}
