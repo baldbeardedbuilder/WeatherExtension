@@ -19,6 +19,7 @@ public sealed partial class WeatherCommandsProvider : CommandProvider
 	private readonly GeocodingService _geocodingService = new();
 	private readonly FavoritesManager _favoritesManager = new();
 	private readonly DockPinsManager _dockPinsManager = new();
+	private readonly NetworkConnectivityMonitor _connectivityMonitor = new();
 	private readonly WeatherListPage _weatherPage;
 	private readonly WeatherSettingsPage _settingsPage;
 	private readonly SubmitBugPage _submitBugPage = new();
@@ -171,7 +172,7 @@ public sealed partial class WeatherCommandsProvider : CommandProvider
 	private BandEntry CreateBand(Microsoft.CmdPal.Ext.Weather.Models.GeocodingResult location)
 	{
 		var bandCard = new WeatherBandCard(_weatherService, _geocodingService, _settingsManager, _favoritesManager, location);
-		var pinnedBand = new PinnedWeatherBand(location, _weatherService, _settingsManager, bandCard)
+		var pinnedBand = new PinnedWeatherBand(location, _weatherService, _settingsManager, bandCard, _connectivityMonitor)
 		{
 			MoreCommands = [new CommandContextItem(_chooseFlyoutViewPage)],
 		};
@@ -205,6 +206,7 @@ public sealed partial class WeatherCommandsProvider : CommandProvider
 	public override void Dispose()
 	{
 		_dockPinsManager.DockPinsChanged -= OnDockPinsChanged;
+		_connectivityMonitor.Dispose();
 		List<PinnedWeatherBand> bandsToDispose;
 		lock (_bandsSync)
 		{

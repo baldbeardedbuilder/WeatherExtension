@@ -22,19 +22,30 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 	private readonly WeatherBandCard _contentPage;
 	private readonly ForecastExplorerPage _explorerPage;
 	private readonly Timer _updateTimer;
+	private readonly NetworkConnectivityMonitor? _connectivityMonitor;
+	private readonly Lock _refreshSync = new();
 	private CancellationTokenSource _cts = new();
+	private CancellationTokenSource? _reconnectCts;
 	private bool _isDisposed;
 	private int _isUpdating;
+	private int _reconnectVersion;
+	private int _handledReconnectVersion;
+	private volatile bool _needsRetry = true;
 
 	internal bool IsDisposed => _isDisposed;
 
 	internal ICommandItem? DockItem { get; set; }
 
+	// Windows can report internet access a moment before DNS or the weather
+	// API is reachable, so a reconnect gets a couple of quick follow-up tries.
+	internal TimeSpan[] ReconnectRetryDelays { get; set; } = [TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(30)];
+
 	public PinnedWeatherBand(
 		GeocodingResult location,
 		OpenMeteoService weatherService,
 		WeatherSettingsManager settings,
-		WeatherBandCard contentPage)
+		WeatherBandCard contentPage,
+		NetworkConnectivityMonitor? connectivityMonitor = null)
 	{
 		_location = location ?? throw new ArgumentNullException(nameof(location));
 		_weatherService = weatherService ?? throw new ArgumentNullException(nameof(weatherService));
@@ -54,6 +65,12 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 
 		_settings.Settings.SettingsChanged += OnSettingsChanged;
 		SystemEvents.PowerModeChanged += OnPowerModeChanged;
+
+		_connectivityMonitor = connectivityMonitor;
+		if (_connectivityMonitor != null)
+		{
+			_connectivityMonitor.InternetRestored += OnInternetRestored;
+		}
 
 		_ = UpdateWeatherAsync();
 	}
@@ -85,18 +102,132 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 
 		try
 		{
-			// Cancel any in-flight request that may be stuck from before
-			// sleep and replace the CTS so the next update uses a fresh token.
-			var stale = Interlocked.Exchange(ref _cts, new CancellationTokenSource());
-			try
+			await RefreshNowAsync().ConfigureAwait(false);
+		}
+		catch (Exception ex)
+		{
+			WeatherLogger.LogToHost(
+				MessageState.Error,
+				$"Pinned band resume refresh failed: {ex.Message}");
+		}
+	}
+
+	private async void OnInternetRestored(object? sender, EventArgs e)
+	{
+		try
+		{
+			await RefreshAfterReconnectAsync().ConfigureAwait(false);
+		}
+		catch (Exception ex)
+		{
+			WeatherLogger.LogToHost(
+				MessageState.Error,
+				$"Pinned band reconnect refresh failed: {ex.Message}");
+		}
+	}
+
+	internal Task RefreshAfterReconnectAsync()
+	{
+		// Bump the version first so an update that started before the
+		// reconnect and then fails knows it has to start the retries itself.
+		var version = Interlocked.Increment(ref _reconnectVersion);
+		return RunReconnectRetriesAsync(version, onlyIfUnclaimed: false);
+	}
+
+	private async void StartMissedReconnectRetries(int version)
+	{
+		try
+		{
+			await RunReconnectRetriesAsync(version, onlyIfUnclaimed: true).ConfigureAwait(false);
+		}
+		catch (Exception ex)
+		{
+			WeatherLogger.LogToHost(
+				MessageState.Error,
+				$"Pinned band reconnect refresh failed: {ex.Message}");
+		}
+	}
+
+	private async Task RunReconnectRetriesAsync(int version, bool onlyIfUnclaimed)
+	{
+		// A band showing good weather keeps it until its normal refresh.
+		if (_isDisposed || !_needsRetry)
+		{
+			return;
+		}
+
+		var retryCts = new CancellationTokenSource();
+		var retryToken = retryCts.Token;
+		lock (_refreshSync)
+		{
+			// Each restoration starts at most one retry loop, so a late update
+			// can't restart retries (and cancel the loop's request) for a
+			// reconnect that's already being handled.
+			if (_isDisposed || (onlyIfUnclaimed && _handledReconnectVersion == version))
 			{
-				stale.Cancel();
-			}
-			catch (ObjectDisposedException)
-			{
+				retryCts.Dispose();
+				return;
 			}
 
-			stale.Dispose();
+			_handledReconnectVersion = version;
+			CancelAndDispose(_reconnectCts);
+			_reconnectCts = retryCts;
+		}
+
+		try
+		{
+			for (var attempt = 0; ; attempt++)
+			{
+				// Another refresh may have fixed the band while we waited.
+				if (_isDisposed || !_needsRetry || !await RefreshNowAsync(retryToken).ConfigureAwait(false))
+				{
+					return;
+				}
+
+				var delays = ReconnectRetryDelays;
+				if (_isDisposed || !_needsRetry || attempt >= delays.Length)
+				{
+					return;
+				}
+
+				await Task.Delay(delays[attempt], retryToken).ConfigureAwait(false);
+			}
+		}
+		catch (OperationCanceledException)
+		{
+			// A newer reconnect or Dispose took over.
+		}
+		finally
+		{
+			lock (_refreshSync)
+			{
+				if (_reconnectCts == retryCts)
+				{
+					_reconnectCts = null;
+					retryCts.Dispose();
+				}
+			}
+		}
+	}
+
+	/// <summary>
+	/// Starts a fresh update, cancelling whatever is in flight. Returns false
+	/// without touching the current request when <paramref name="owner"/> has
+	/// been superseded, so an obsolete reconnect retry can't cancel newer work.
+	/// </summary>
+	private async Task<bool> RefreshNowAsync(CancellationToken owner = default)
+	{
+		lock (_refreshSync)
+		{
+			if (_isDisposed || owner.IsCancellationRequested)
+			{
+				return false;
+			}
+
+			// Cancel any in-flight request that may be stuck on the old network
+			// or from before sleep, and use a fresh token for this update.
+			CancelAndDispose(_cts);
+			_cts = new CancellationTokenSource();
 
 			// Clear the re-entrancy guard in case the previous request is
 			// still holding it (its catch/finally will run on the cancelled
@@ -107,23 +238,52 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 			// from this fresh update rather than firing immediately after.
 			_updateTimer.Stop();
 			_updateTimer.Start();
+		}
 
-			await UpdateWeatherAsync().ConfigureAwait(false);
-		}
-		catch (Exception ex)
+		await UpdateWeatherAsync().ConfigureAwait(false);
+		return true;
+	}
+
+	private static void CancelAndDispose(CancellationTokenSource? cts)
+	{
+		if (cts == null)
 		{
-			WeatherLogger.LogToHost(
-				MessageState.Error,
-				$"Pinned band resume refresh failed: {ex.Message}");
+			return;
 		}
+
+		try
+		{
+			cts.Cancel();
+		}
+		catch (ObjectDisposedException)
+		{
+		}
+
+		cts.Dispose();
 	}
 
 	private async Task UpdateWeatherAsync()
 	{
-		if (_isDisposed || Interlocked.CompareExchange(ref _isUpdating, 1, 0) != 0)
+		// Claim the guard and capture this update's own request together.
+		// RefreshNowAsync swaps _cts and clears the guard under the same lock
+		// when it supersedes us, so two updates can never share one request,
+		// and a superseded update must not write to the band, clear the
+		// newer update's guard, or start reconnect retries.
+		CancellationTokenSource updateCts;
+		CancellationToken token;
+		lock (_refreshSync)
 		{
-			return;
+			if (_isDisposed || Interlocked.CompareExchange(ref _isUpdating, 1, 0) != 0)
+			{
+				return;
+			}
+
+			updateCts = _cts;
+			token = updateCts.Token;
 		}
+
+		var reconnectVersion = Volatile.Read(ref _reconnectVersion);
+		var failed = false;
 
 		try
 		{
@@ -132,19 +292,19 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 				_location.Longitude,
 				_settings.TemperatureUnit,
 				_settings.WindSpeedUnit,
-				_cts.Token).ConfigureAwait(false);
+				token).ConfigureAwait(false);
 
-			// After every await we may have been disposed. Bail early so we
-			// don't write back to ListItem properties on a stale band — the
-			// host has already replaced this instance with the next dock
-			// generation.
-			if (_isDisposed)
+			// After every await we may have been disposed or superseded. Bail
+			// early so we don't write back to ListItem properties on a stale
+			// band — or over the newer update's result.
+			if (_isDisposed || IsSuperseded(updateCts))
 			{
 				return;
 			}
 
 			if (weather?.Current != null)
 			{
+				_needsRetry = false;
 				var tempUnit = _settings.TemperatureUnit;
 				var current = weather.Current;
 				var condition = Icons.GetWeatherDescription(current.WeatherCode);
@@ -166,9 +326,9 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 						_location.Latitude,
 						_location.Longitude,
 						tempUnit,
-						_cts.Token).ConfigureAwait(false);
+						token).ConfigureAwait(false);
 
-					if (_isDisposed)
+					if (_isDisposed || IsSuperseded(updateCts))
 					{
 						return;
 					}
@@ -198,6 +358,8 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 			}
 			else
 			{
+				_needsRetry = true;
+				failed = true;
 				Title = "--";
 				Subtitle = $"{_location.DisplayName} — {Resources.weather_service_error}";
 			}
@@ -225,6 +387,13 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 		}
 		catch (HttpRequestException ex)
 		{
+			if (_isDisposed || IsSuperseded(updateCts))
+			{
+				return;
+			}
+
+			_needsRetry = true;
+			failed = true;
 			WeatherLogger.LogToHost(
 				MessageState.Error,
 				$"Pinned band weather network error: {ex.Message}");
@@ -237,6 +406,13 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 		}
 		catch (Exception ex)
 		{
+			if (_isDisposed || IsSuperseded(updateCts))
+			{
+				return;
+			}
+
+			_needsRetry = true;
+			failed = true;
 			WeatherLogger.LogToHost(
 				MessageState.Error,
 				$"Pinned band weather update error: {ex.Message}");
@@ -249,9 +425,32 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 		}
 		finally
 		{
-			Interlocked.Exchange(ref _isUpdating, 0);
+			// A superseded update leaves the guard to the newer update that
+			// replaced it, so it can't open the door to an overlapping refresh.
+			// Check and release under the lock so a refresh can't swap in a
+			// new request between the two.
+			bool superseded;
+			lock (_refreshSync)
+			{
+				superseded = IsSuperseded(updateCts);
+				if (!superseded)
+				{
+					Interlocked.Exchange(ref _isUpdating, 0);
+				}
+			}
+
+			// The internet came back while this update was in flight, so the
+			// reconnect skipped retrying. Pick it up now that this one failed.
+			var currentVersion = Volatile.Read(ref _reconnectVersion);
+			if (failed && !superseded && !_isDisposed && currentVersion != reconnectVersion)
+			{
+				StartMissedReconnectRetries(currentVersion);
+			}
 		}
 	}
+
+	private bool IsSuperseded(CancellationTokenSource updateCts)
+		=> !ReferenceEquals(Volatile.Read(ref _cts), updateCts);
 
 	private async void OnSettingsChanged(object sender, Settings args)
 	{
@@ -295,8 +494,26 @@ internal sealed partial class PinnedWeatherBand : ListItem, IDisposable
 		// Order matters: stop new triggers (timer + event) before signalling
 		// in-flight work to cancel, then dispose the cancellation source and
 		// the inner content page so its own subscriptions get released too.
-		_isDisposed = true;
+		// Taking the refresh lock means no reconnect retry can swap in a new
+		// request or restart the timer once we're tearing down.
+		lock (_refreshSync)
+		{
+			if (_isDisposed)
+			{
+				return;
+			}
+
+			_isDisposed = true;
+			CancelAndDispose(_reconnectCts);
+			_reconnectCts = null;
+		}
+
 		SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+		if (_connectivityMonitor != null)
+		{
+			_connectivityMonitor.InternetRestored -= OnInternetRestored;
+		}
+
 		_settings.Settings.SettingsChanged -= OnSettingsChanged;
 		_updateTimer.Elapsed -= OnTimerElapsed;
 		_updateTimer.Stop();
