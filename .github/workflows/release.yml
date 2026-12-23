@@ -549,5 +549,6 @@ jobs:
           identifier: BaldBeardedBuilder.WeatherforCommandPalette
           installers-regex: '\.msix$'
           token: ${{ secrets.WINGET_TOKEN }}
+          fork-user: michaeljolley-ops
           max-versions-to-keep: 3
           version: ${{ needs.build-and-test.outputs.version }}
