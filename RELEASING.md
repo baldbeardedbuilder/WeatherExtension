@@ -45,6 +45,8 @@ The MSIX packages are signed using [Azure Trusted Signing](https://learn.microso
 4. Select the `public_repo` scope
 5. Generate and note the token value
 
+The account behind `WINGET_TOKEN` needs to be able to create branches in the `winget-pkgs` fork named by `fork-user` in the [release workflow](.github/workflows/release.yml). If you switch the token to another account, point `fork-user` at that account's fork too.
+
 > **Note:** The WinGet package identifier is `BaldBeardedBuilder.WeatherForCmdPal`. Before the first automated release, you must manually submit the initial package manifest to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) using [`wingetcreate new`](https://github.com/microsoft/winget-create). Subsequent releases will be handled automatically.
 
 ### 5. Store Publisher Identity
