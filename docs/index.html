@@ -85,27 +85,43 @@
 
       <section class="dock" id="dock" aria-labelledby="dock-title">
         <div class="shell section">
-          <div class="split dock-intro">
-            <div>
-              <p class="eyebrow">03 / Dock guide</p>
-              <h2 id="dock-title">Keep the forecast in sight.</h2>
-              <p>Enable the Dock in Command Palette, open a location in Weather, then choose <strong>Pin to Dock</strong> from its actions. Pick <strong>Add to Favorites</strong> if you only want it saved in Weather. You can do either or both.</p>
-              <p>Click the pinned band for more detail. To change what opens, right-click the band and choose <strong>Choose Flyout View</strong>, or use <strong>Dock Flyout View</strong> in Weather settings. Your choice applies to all pinned locations, and each forecast uses that location's time zone.</p>
-            </div>
-            <figure class="doc-shot">
-              <a href="images/explorer.png"><img src="images/explorer.png" width="787" height="529" loading="lazy" alt="Forecast Explorer showing a list of days alongside rain chance, high and low temperatures, sunrise, and sunset for the selected day."></a>
-              <figcaption>Forecast Explorer in the Dock <span aria-hidden="true">&#8599;</span></figcaption>
-            </figure>
+          <div class="dock-intro">
+            <p class="eyebrow">03 / Dock guide</p>
+            <h2 id="dock-title">Keep the forecast in sight.</h2>
+            <p>Enable the Dock in Command Palette, open a location in Weather, then choose <strong>Pin to Dock</strong> from its actions. Pick <strong>Add to Favorites</strong> if you only want it saved in Weather. You can do either or both.</p>
+            <p>Click the pinned band for more detail. To change what opens, right-click the band and choose <strong>Choose Flyout View</strong>, or use <strong>Dock Flyout View</strong> in Weather settings. Your choice applies to all pinned locations, and each forecast uses that location's time zone.</p>
           </div>
-          <h3 class="views-title">Pick the view that helps you most.</h3>
-          <dl class="views">
-            <div><dt>Overview <span>Default</span></dt><dd>Current conditions and the next three hours and three days.</dd></div>
-            <div><dt>Glance</dt><dd>Just the current conditions. Handy if all you need to know is whether to grab a coat.</dd></div>
-            <div><dt>Next Few Hours</dt><dd>Six hours of temperatures and rain chances. Good for finding a dry spell.</dd></div>
-            <div><dt>Daily Outlook</dt><dd>Five days of temperature ranges and rain chances to help you pick a day.</dd></div>
-            <div><dt>Daylight</dt><dd>Sunrise, sunset, and how much daylight is left.</dd></div>
-            <div><dt>Forecast Explorer</dt><dd>Pick a day to see its details. A recent PowerToys version gives the details pane more room.</dd></div>
-          </dl>
+          <h3 class="views-title" id="views-title">Pick the view that helps you most.</h3>
+          <div class="view-picker">
+            <div class="views" role="tablist" aria-labelledby="views-title" aria-orientation="vertical">
+              <button type="button" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true"><span class="view-name">Overview <span class="tag">Default</span></span><span class="view-desc">Current conditions and the next three hours and three days.</span></button>
+              <button type="button" role="tab" id="tab-glance" aria-controls="panel-glance" aria-selected="false" tabindex="-1"><span class="view-name">Glance</span><span class="view-desc">Just the current conditions. Handy if all you need to know is whether to grab a coat.</span></button>
+              <button type="button" role="tab" id="tab-hours" aria-controls="panel-hours" aria-selected="false" tabindex="-1"><span class="view-name">Next Few Hours</span><span class="view-desc">Six hours of temperatures and rain chances. Good for finding a dry spell.</span></button>
+              <button type="button" role="tab" id="tab-daily" aria-controls="panel-daily" aria-selected="false" tabindex="-1"><span class="view-name">Daily Outlook</span><span class="view-desc">Five days of temperature ranges and rain chances to help you pick a day.</span></button>
+              <button type="button" role="tab" id="tab-daylight" aria-controls="panel-daylight" aria-selected="false" tabindex="-1"><span class="view-name">Daylight</span><span class="view-desc">Sunrise, sunset, and how much daylight is left.</span></button>
+              <button type="button" role="tab" id="tab-explorer" aria-controls="panel-explorer" aria-selected="false" tabindex="-1"><span class="view-name">Forecast Explorer</span><span class="view-desc">Pick a day to see its details. A recent PowerToys version gives the details pane more room.</span></button>
+            </div>
+            <div class="view-stage">
+              <figure class="view-panel" role="tabpanel" id="panel-overview" aria-labelledby="tab-overview">
+                <img src="images/overview.png" width="500" height="366" alt="Overview flyout with current conditions, the next three hours, and a three-day forecast.">
+              </figure>
+              <figure class="view-panel" role="tabpanel" id="panel-glance" aria-labelledby="tab-glance" hidden>
+                <img src="images/view-glance.png" width="500" height="256" alt="Glance flyout with the current temperature, conditions, wind speed, and humidity.">
+              </figure>
+              <figure class="view-panel" role="tabpanel" id="panel-hours" aria-labelledby="tab-hours" hidden>
+                <img src="images/view-hours.png" width="500" height="378" alt="Next Few Hours flyout with six hourly temperatures and rain chances.">
+              </figure>
+              <figure class="view-panel" role="tabpanel" id="panel-daily" aria-labelledby="tab-daily" hidden>
+                <img src="images/view-daily.png" width="500" height="398" alt="Daily Outlook flyout with five days of rain chances and low and high temperature bars.">
+              </figure>
+              <figure class="view-panel" role="tabpanel" id="panel-daylight" aria-labelledby="tab-daylight" hidden>
+                <img src="images/view-daylight.png" width="500" height="450" alt="Daylight flyout with a sun arc, sunrise and sunset times, and total daylight.">
+              </figure>
+              <figure class="view-panel" role="tabpanel" id="panel-explorer" aria-labelledby="tab-explorer" hidden>
+                <img src="images/explorer.png" width="787" height="529" alt="Forecast Explorer flyout with a list of days alongside details for the selected day.">
+              </figure>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -147,5 +163,6 @@
       </nav>
     </div>
   </footer>
+  <script src="views.js"></script>
 </body>
 </html>
