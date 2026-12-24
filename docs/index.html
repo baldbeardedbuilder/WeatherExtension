@@ -17,7 +17,9 @@
       <nav aria-label="Main navigation">
         <a href="#features">Features</a>
         <a href="#setup">Setup</a>
+        <a href="#how-to">How-to</a>
         <a href="#dock">Dock guide</a>
+        <a href="#settings">Settings</a>
         <a href="#help">Help</a>
       </nav>
     </header>
@@ -73,7 +75,7 @@
           <ol class="steps">
             <li><strong>Install Weather.</strong> Enable Command Palette in <a href="https://learn.microsoft.com/windows/powertoys/command-palette/overview">PowerToys</a>, then install Weather from the <a href="https://apps.microsoft.com/detail/9N01D6BS9V98">Microsoft Store</a> or <a href="https://github.com/baldbeardedbuilder/WeatherExtension/releases">GitHub Releases</a>.</li>
             <li><strong>Find a place.</strong> Open Command Palette (<kbd>Win</kbd> + <kbd>Alt</kbd> + <kbd>Space</kbd> by default), choose <strong>Weather</strong>, then type a city or postal code. Try <code>Paris, FR</code> if the city name alone gives you too many matches.</li>
-            <li><strong>See what's ahead.</strong> Select a match for current conditions and a three-day outlook. Choose <strong>View Hourly</strong> for the next 24 hours.</li>
+            <li><strong>See what's ahead.</strong> Select a match to open its forecast. Choose <strong>Current Weather</strong> at the top for the next 24 hours, hour by hour.</li>
           </ol>
           <div class="command"><p>Prefer WinGet?</p><code>winget install BaldBeardedBuilder.WeatherforCommandPalette</code></div>
         </div>
@@ -83,10 +85,100 @@
         </figure>
       </section>
 
+      <section class="light" id="how-to" aria-labelledby="howto-title">
+        <div class="shell section">
+          <p class="eyebrow">03 / How-to</p>
+          <h2 id="howto-title">Get around Weather.</h2>
+          <p class="section-lede">Everything happens from your keyboard. Here's how to find a place, dig into its forecast, and keep it close.</p>
+
+          <div class="howto">
+            <article class="howto-step" id="how-search">
+              <div class="howto-text">
+                <p class="step-num">Step 1</p>
+                <h3>Search for a place</h3>
+                <p>Open Command Palette, choose <strong>Weather</strong>, and start typing. Weather searches once you've entered at least three characters.</p>
+                <p>Use a city, a postal code, or a mix of city, state or province, and country. If the city name alone turns up too many matches, add more detail, like <code>Paris, FR</code> or <code>Berlin, Germany</code>.</p>
+              </div>
+              <figure class="doc-shot">
+                <a href="images/howto-search.png"><img src="images/howto-search.png" width="778" height="440" loading="lazy" alt="Weather search box with example searches: London, Paris FR, 90210, and Berlin Germany."></a>
+                <figcaption>Before you type, Weather shows a few example searches.</figcaption>
+              </figure>
+            </article>
+
+            <article class="howto-step" id="how-results">
+              <div class="howto-text">
+                <p class="step-num">Step 2</p>
+                <h3>Read the results</h3>
+                <p>Each match shows its current conditions right in the list. The details pane on the right adds humidity, wind speed, and wind direction for the highlighted place.</p>
+                <p>Look for the tags beside a result. <span class="chip">&#11088; Favorite</span> means you've saved it, and <span class="chip">&#128204; Docked</span> means it's pinned to your Dock.</p>
+              </div>
+              <figure class="doc-shot">
+                <a href="images/howto-results.png"><img src="images/howto-results.png" width="776" height="428" loading="lazy" alt="Search results for Birmingham with current conditions for each match. Birmingham, Alabama has a Docked tag."></a>
+                <figcaption>Several cities share a name, so check the state and country.</figcaption>
+              </figure>
+            </article>
+
+            <article class="howto-step" id="how-forecast">
+              <div class="howto-text">
+                <p class="step-num">Step 3</p>
+                <h3>Open the forecast</h3>
+                <p>Press <kbd>Enter</kbd> on a result to open its forecast. You'll see each of the coming days with its conditions and high and low temperatures. Highlight a day to see its chance of rain.</p>
+                <p>Select <strong>Current Weather</strong> at the top for the hourly forecast. It covers the next 24 hours with the temperature, what it feels like, wind, humidity, and rain chance for each hour.</p>
+              </div>
+              <figure class="doc-shot">
+                <a href="images/howto-forecast.png"><img src="images/howto-forecast.png" width="779" height="461" loading="lazy" alt="Forecast page listing Current Weather and the next several days, with high, low, and precipitation details for Saturday."></a>
+                <figcaption>The forecast for one place, one day per row.</figcaption>
+              </figure>
+            </article>
+
+            <article class="howto-step" id="how-actions">
+              <div class="howto-text">
+                <p class="step-num">Step 4</p>
+                <h3>Use the actions menu</h3>
+                <p>Highlight a result and press <kbd>Ctrl</kbd> + <kbd>K</kbd>, or right-click it, to see everything you can do with it. Each action has a shortcut, so you can skip the menu once you know them.</p>
+                <dl class="shortcuts">
+                  <div><dt>Forecast</dt><dd><kbd>Enter</kbd></dd></div>
+                  <div><dt>Refresh</dt><dd><kbd>Ctrl</kbd> + <kbd>Enter</kbd></dd></div>
+                  <div><dt>Add to Favorites</dt><dd><kbd>Ctrl</kbd> + <kbd>D</kbd></dd></div>
+                  <div><dt>Pin to Dock</dt><dd><kbd>Ctrl</kbd> + <kbd>P</kbd></dd></div>
+                </dl>
+                <p>Run either shortcut again to undo it. The menu then shows <strong>Remove from Favorites</strong> or <strong>Unpin from Dock</strong> instead.</p>
+              </div>
+              <figure class="doc-shot">
+                <a href="images/howto-actions.png"><img src="images/howto-actions.png" width="782" height="428" loading="lazy" alt="Actions menu for a Birmingham result with Forecast, Refresh, Add to Favorites, Pin to Dock, and Pin to options."></a>
+                <figcaption>The actions menu for a search result.</figcaption>
+              </figure>
+            </article>
+
+            <article class="howto-step" id="how-keep">
+              <div class="howto-text">
+                <p class="step-num">Step 5</p>
+                <h3>Keep the places you care about</h3>
+                <p>Favorites and the Dock do different jobs, and they don't depend on each other. Use either one, or both.</p>
+                <div class="compare">
+                  <div>
+                    <h4>&#11088; Favorites</h4>
+                    <p>Saved inside Weather. Open Weather without typing anything and your favorites are already there, with today's conditions.</p>
+                  </div>
+                  <div>
+                    <h4>&#128204; Pinned to Dock</h4>
+                    <p>A band on the Command Palette Dock with the temperature and conditions, always in view. Click it for a quick forecast without opening the palette.</p>
+                  </div>
+                </div>
+              </div>
+              <figure class="doc-shot">
+                <a href="images/howto-favorites.png"><img src="images/howto-favorites.png" width="780" height="400" loading="lazy" alt="Weather with an empty search showing Birmingham, Iowa saved as a favorite."></a>
+                <figcaption>Your favorites show up as soon as you open Weather.</figcaption>
+              </figure>
+            </article>
+          </div>
+        </div>
+      </section>
+
       <section class="dock" id="dock" aria-labelledby="dock-title">
         <div class="shell section">
           <div class="dock-intro">
-            <p class="eyebrow">03 / Dock guide</p>
+            <p class="eyebrow">04 / Dock guide</p>
             <h2 id="dock-title">Keep the forecast in sight.</h2>
             <p>Enable the Dock in Command Palette, open a location in Weather, then choose <strong>Pin to Dock</strong> from its actions. Pick <strong>Add to Favorites</strong> if you only want it saved in Weather. You can do either or both.</p>
             <p>Click the pinned band for more detail. To change what opens, right-click the band and choose <strong>Choose Flyout View</strong>, or use <strong>Dock Flyout View</strong> in Weather settings. Your choice applies to all pinned locations, and each forecast uses that location's time zone.</p>
@@ -125,16 +217,84 @@
         </div>
       </section>
 
+      <section class="settings" id="settings" aria-labelledby="settings-title">
+        <div class="shell section">
+          <div class="split settings-intro">
+            <div>
+              <p class="eyebrow">05 / Settings</p>
+              <h2 id="settings-title">Make it yours.</h2>
+              <ol class="steps">
+                <li><strong>Find Weather.</strong> Open Command Palette and type <code>weather</code> so <strong>Weather</strong> is highlighted. Don't open it yet.</li>
+                <li><strong>Open its actions.</strong> Press <kbd>Ctrl</kbd> + <kbd>K</kbd>, or right-click <strong>Weather</strong>.</li>
+                <li><strong>Choose Settings.</strong> You'll also find <strong>Choose Flyout View</strong> in that menu if you only want to change your Dock flyout.</li>
+                <li><strong>Make your changes, then choose Save.</strong> Pinned Dock bands pick up the new settings on their own.</li>
+              </ol>
+            </div>
+            <figure class="doc-shot">
+              <a href="images/settings.png"><img src="images/settings.png" width="784" height="642" loading="lazy" alt="Weather settings page with dropdowns for temperature unit, wind speed unit, refresh interval, Dock band subtitle, clock format, and flyout view, plus a Show Forecast checkbox and a Save button."></a>
+              <figcaption>Weather settings in Command Palette <span aria-hidden="true">&#8599;</span></figcaption>
+            </figure>
+          </div>
+
+          <h3 class="views-title">What each setting does</h3>
+          <div class="table-wrap">
+            <table class="settings-table">
+              <thead>
+                <tr><th scope="col">Setting</th><th scope="col">Options</th><th scope="col">What it does</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Temperature unit</th>
+                  <td><span class="opt default">Celsius</span> <span class="opt">Fahrenheit</span></td>
+                  <td>The unit for every temperature in Weather and on the Dock.</td>
+                </tr>
+                <tr>
+                  <th scope="row">Wind speed unit</th>
+                  <td><span class="opt default">km/h</span> <span class="opt">mph</span></td>
+                  <td>The unit for wind speeds in search results, forecasts, and flyouts.</td>
+                </tr>
+                <tr>
+                  <th scope="row">Show Forecast</th>
+                  <td><span class="opt default">On</span> <span class="opt">Off</span></td>
+                  <td>Adds the coming days below <strong>Current Weather</strong> when you open a place. Turn it off if you only care about right now.</td>
+                </tr>
+                <tr>
+                  <th scope="row">Refresh interval</th>
+                  <td><span class="opt default">1 hour</span> <span class="opt">3 hours</span> <span class="opt">6 hours</span> <span class="opt">12 hours</span></td>
+                  <td>How often pinned Dock bands fetch new weather. You can always press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> on a search result to refresh it.</td>
+                </tr>
+                <tr>
+                  <th scope="row">Dock band subtitle</th>
+                  <td><span class="opt default">High/Low Temperatures</span> <span class="opt">Location Name</span></td>
+                  <td>The small second line on each Dock band. Pick <strong>Location Name</strong> if you've pinned more than one place and want to tell them apart.</td>
+                </tr>
+                <tr>
+                  <th scope="row">Time format</th>
+                  <td><span class="opt default">12-hour (AM/PM)</span> <span class="opt">24-hour</span></td>
+                  <td>How times appear in the hourly forecast and Dock flyouts, including sunrise and sunset.</td>
+                </tr>
+                <tr>
+                  <th scope="row">Dock flyout view</th>
+                  <td><span class="opt default">Overview</span> <span class="opt">Glance</span> <span class="opt">Next Few Hours</span> <span class="opt">Daily Outlook</span> <span class="opt">Daylight</span> <span class="opt">Forecast Explorer</span></td>
+                  <td>What opens when you click a pinned band. It applies to every pinned place. <a href="#dock">Preview each view</a>.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="table-note"><span class="opt default">Highlighted</span> options are the defaults.</p>
+        </div>
+      </section>
+
       <section class="light" id="help" aria-labelledby="help-title">
         <div class="shell section split help">
           <div>
-            <p class="eyebrow">04 / Help</p>
+            <p class="eyebrow">06 / Help</p>
             <h2 id="help-title">A few things worth knowing.</h2>
           </div>
           <div class="faq">
             <details>
               <summary>Can I change the units or refresh interval?</summary>
-              <p>Yes. Open Weather settings in Command Palette to choose Celsius or Fahrenheit, km/h or mph, your clock format, and how often Weather refreshes.</p>
+              <p>Yes. <a href="#settings">Open Weather settings</a> to choose Celsius or Fahrenheit, km/h or mph, your clock format, and how often Weather refreshes.</p>
             </details>
             <details>
               <summary>Do I need an account or an API key?</summary>
