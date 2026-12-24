@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Check the forecast, save your favorite places, and pin the weather to the PowerToys Command Palette Dock.">
+  <meta name="theme-color" content="#0b172b">
+  <title>Weather for Command Palette</title>
+  <link rel="icon" href="images/weather.png" type="image/png">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="sky">
+    <header class="shell topbar">
+      <a class="brand" href="./"><img src="images/weather.png" width="36" height="36" alt=""> Weather <span>for Command Palette</span></a>
+      <nav aria-label="Main navigation">
+        <a href="#features">Features</a>
+        <a href="#setup">Setup</a>
+        <a href="#dock">Dock guide</a>
+        <a href="#help">Help</a>
+      </nav>
+    </header>
+    <main id="main">
+      <section class="shell hero" aria-labelledby="hero-title">
+        <div>
+          <p class="eyebrow"><span class="signal" aria-hidden="true"></span> A free extension for PowerToys</p>
+          <h1 id="hero-title">Check the weather.<br><em>Keep your place.</em></h1>
+          <p class="intro">See if you need a jacket or when the rain will let up, right from Command Palette. Pin the weather to your Dock and you won't even have to open the palette.</p>
+          <div class="actions">
+            <a class="button primary" href="https://apps.microsoft.com/detail/9N01D6BS9V98">Get it from Microsoft Store <span aria-hidden="true">&#8599;</span></a>
+            <a class="button secondary" href="#setup">Read the setup guide <span aria-hidden="true">&#8595;</span></a>
+          </div>
+          <p class="requirements">Windows 10 or 11 &middot; PowerToys with Command Palette</p>
+        </div>
+        <figure class="hero-shot">
+          <div class="preview">
+            <p class="preview-label"><span class="signal" aria-hidden="true"></span> On the Dock <span>01 / Overview</span></p>
+            <img src="images/overview.png" width="500" height="366" alt="Dock Overview for Birmingham, showing current conditions side by side with the next three hours and three days.">
+          </div>
+          <figcaption>Click a pinned location to see what's coming next.</figcaption>
+        </figure>
+      </section>
+
+      <section class="light" id="features" aria-labelledby="features-title">
+        <div class="shell section">
+          <p class="eyebrow">01 / Why use it?</p>
+          <h2 id="features-title">The forecast, without the detour.</h2>
+          <div class="benefits">
+            <article>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
+              <h3>Get a quick answer</h3>
+              <p>Search a city or postal code and see the temperature, what it feels like, and the next three days without leaving your keyboard.</p>
+            </article>
+            <article>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>
+              <h3>Time your plans</h3>
+              <p>Open the hourly forecast to see when rain is more likely, how the temperature changes, or when the wind picks up.</p>
+            </article>
+            <article>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-4-5 4z"/></svg>
+              <h3>Keep your places handy</h3>
+              <p>Favorite the places you look up often. Pin the ones you want to keep an eye on, whether that's home or somewhere you're headed.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="shell section split" id="setup" aria-labelledby="setup-title">
+        <div>
+          <p class="eyebrow">02 / Setup</p>
+          <h2 id="setup-title">Your first forecast.</h2>
+          <ol class="steps">
+            <li><strong>Install Weather.</strong> Enable Command Palette in <a href="https://learn.microsoft.com/windows/powertoys/command-palette/overview">PowerToys</a>, then install Weather from the <a href="https://apps.microsoft.com/detail/9N01D6BS9V98">Microsoft Store</a> or <a href="https://github.com/baldbeardedbuilder/WeatherExtension/releases">GitHub Releases</a>.</li>
+            <li><strong>Find a place.</strong> Open Command Palette (<kbd>Win</kbd> + <kbd>Alt</kbd> + <kbd>Space</kbd> by default), choose <strong>Weather</strong>, then type a city or postal code. Try <code>Paris, FR</code> if the city name alone gives you too many matches.</li>
+            <li><strong>See what's ahead.</strong> Select a match for current conditions and a three-day outlook. Choose <strong>View Hourly</strong> for the next 24 hours.</li>
+          </ol>
+          <div class="command"><p>Prefer WinGet?</p><code>winget install BaldBeardedBuilder.WeatherforCommandPalette</code></div>
+        </div>
+        <figure class="doc-shot">
+          <a href="images/hourly.png"><img src="images/hourly.png" width="1182" height="711" loading="lazy" alt="Hourly Forecast in Command Palette, with a list of hours and wind, humidity, and precipitation details for the selected hour."></a>
+          <figcaption>Hourly Forecast in Command Palette <span aria-hidden="true">&#8599;</span></figcaption>
+        </figure>
+      </section>
+
+      <section class="dock" id="dock" aria-labelledby="dock-title">
+        <div class="shell section">
+          <div class="split dock-intro">
+            <div>
+              <p class="eyebrow">03 / Dock guide</p>
+              <h2 id="dock-title">Keep the forecast in sight.</h2>
+              <p>Enable the Dock in Command Palette, open a location in Weather, then choose <strong>Pin to Dock</strong> from its actions. Pick <strong>Add to Favorites</strong> if you only want it saved in Weather. You can do either or both.</p>
+              <p>Click the pinned band for more detail. To change what opens, right-click the band and choose <strong>Choose Flyout View</strong>, or use <strong>Dock Flyout View</strong> in Weather settings. Your choice applies to all pinned locations, and each forecast uses that location's time zone.</p>
+            </div>
+            <figure class="doc-shot">
+              <a href="images/explorer.png"><img src="images/explorer.png" width="787" height="529" loading="lazy" alt="Forecast Explorer showing a list of days alongside rain chance, high and low temperatures, sunrise, and sunset for the selected day."></a>
+              <figcaption>Forecast Explorer in the Dock <span aria-hidden="true">&#8599;</span></figcaption>
+            </figure>
+          </div>
+          <h3 class="views-title">Pick the view that helps you most.</h3>
+          <dl class="views">
+            <div><dt>Overview <span>Default</span></dt><dd>Current conditions and the next three hours and three days.</dd></div>
+            <div><dt>Glance</dt><dd>Just the current conditions. Handy if all you need to know is whether to grab a coat.</dd></div>
+            <div><dt>Next Few Hours</dt><dd>Six hours of temperatures and rain chances. Good for finding a dry spell.</dd></div>
+            <div><dt>Daily Outlook</dt><dd>Five days of temperature ranges and rain chances to help you pick a day.</dd></div>
+            <div><dt>Daylight</dt><dd>Sunrise, sunset, and how much daylight is left.</dd></div>
+            <div><dt>Forecast Explorer</dt><dd>Pick a day to see its details. A recent PowerToys version gives the details pane more room.</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="light" id="help" aria-labelledby="help-title">
+        <div class="shell section split help">
+          <div>
+            <p class="eyebrow">04 / Help</p>
+            <h2 id="help-title">A few things worth knowing.</h2>
+          </div>
+          <div class="faq">
+            <details>
+              <summary>Can I change the units or refresh interval?</summary>
+              <p>Yes. Open Weather settings in Command Palette to choose Celsius or Fahrenheit, km/h or mph, your clock format, and how often Weather refreshes.</p>
+            </details>
+            <details>
+              <summary>Do I need an account or an API key?</summary>
+              <p>No. Forecasts come from <a href="https://open-meteo.com/">Open-Meteo</a>. Weather uses <a href="https://nominatim.openstreetmap.org/">Nominatim</a> and <a href="https://photon.komoot.io/">Photon</a> to look up places. You'll need an internet connection for fresh data.</p>
+            </details>
+            <details>
+              <summary>Does this replace severe weather alerts?</summary>
+              <p>No. This is a quick forecast, not an alert service. For warnings and safety guidance, use your local weather authority.</p>
+            </details>
+            <details>
+              <summary>Where can I report a problem?</summary>
+              <p>Open an <a href="https://github.com/baldbeardedbuilder/WeatherExtension/issues">issue on GitHub</a> and tell us what you expected and what happened instead.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <footer>
+    <div class="shell footer">
+      <p><strong>Weather for Command Palette</strong><br>Made by Bald Bearded Builder and contributors.</p>
+      <nav aria-label="Project links">
+        <a href="https://github.com/baldbeardedbuilder/WeatherExtension">GitHub</a>
+        <a href="https://github.com/baldbeardedbuilder/WeatherExtension/blob/main/PRIVACY_POLICY.md">Privacy</a>
+        <a href="https://github.com/baldbeardedbuilder/WeatherExtension/blob/main/LICENSE">MIT License</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

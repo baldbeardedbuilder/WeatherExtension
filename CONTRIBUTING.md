@@ -34,6 +34,19 @@ dotnet build WeatherExtension/WeatherExtension.csproj -r win-x64
 dotnet test WeatherExtension.Tests/WeatherExtension.Tests.csproj -r win-x64
 ```
 
+### Previewing the documentation site
+
+The site in `docs/` is plain HTML and CSS. With Python 3 installed, run this
+from the repository root and open <http://127.0.0.1:8000>:
+
+```bash
+python -m http.server 8000 --bind 127.0.0.1 --directory docs
+```
+
+For the first deploy, a maintainer needs to select **GitHub Actions** as the
+source under **Settings > Pages**. Then run **Deploy documentation** from `main`
+in the Actions tab. Future changes to the site on `main` deploy automatically.
+
 ## How to Contribute
 
 ### Reporting Bugs
