@@ -211,6 +211,7 @@ details p { padding: 0 .25rem 1rem; }
 footer { background: var(--deep); }
 .footer { padding-block: 1.5rem; }
 .footer p { color: var(--muted); }
+.footer .logo { display: inline-block; width: 1.05em; height: 1.05em; margin-inline: .1em; vertical-align: -.15em; fill: var(--ink); }
 .footer strong { color: var(--ink); }
 
 @media (min-width: 42rem) {
